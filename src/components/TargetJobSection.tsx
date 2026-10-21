@@ -44,7 +44,7 @@ export const TargetJobSection: React.FC<TargetJobSectionProps> = ({
       
       {/* Header */}
       <div className="flex items-center space-x-2.5 mb-4">
-        <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-semibold text-sm">
+        <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/80 flex items-center justify-center text-blue-600 dark:text-blue-400 font-semibold text-sm">
           2
         </div>
         <div>
@@ -77,7 +77,7 @@ export const TargetJobSection: React.FC<TargetJobSectionProps> = ({
               className={`w-full pl-9 pr-3 py-2 text-sm rounded-xl border bg-slate-50/50 dark:bg-slate-950/50 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none focus:ring-2 transition-all ${
                 companyError
                   ? 'border-rose-300 dark:border-rose-800 focus:ring-rose-200 dark:focus:ring-rose-900/40'
-                  : 'border-slate-300 dark:border-slate-700 focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-indigo-100 dark:focus:ring-indigo-900/40'
+                  : 'border-slate-300 dark:border-slate-700 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-100 dark:focus:ring-blue-900/40'
               }`}
             />
           </div>
@@ -91,9 +91,9 @@ export const TargetJobSection: React.FC<TargetJobSectionProps> = ({
                 type="button"
                 id={`chip-company-${comp.toLowerCase()}`}
                 onClick={() => onCompanyChange(comp)}
-                className={`text-[11px] px-2 py-0.5 rounded-md border transition-colors ${
+                className={`text-[11px] px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
                   company.toLowerCase() === comp.toLowerCase()
-                    ? 'bg-indigo-50 dark:bg-indigo-950/70 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 font-medium'
+                    ? 'bg-blue-50 dark:bg-blue-950/70 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 font-medium'
                     : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -121,7 +121,7 @@ export const TargetJobSection: React.FC<TargetJobSectionProps> = ({
               className={`w-full pl-9 pr-3 py-2 text-sm rounded-xl border bg-slate-50/50 dark:bg-slate-950/50 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none focus:ring-2 transition-all ${
                 roleError
                   ? 'border-rose-300 dark:border-rose-800 focus:ring-rose-200 dark:focus:ring-rose-900/40'
-                  : 'border-slate-300 dark:border-slate-700 focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-indigo-100 dark:focus:ring-indigo-900/40'
+                  : 'border-slate-300 dark:border-slate-700 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-100 dark:focus:ring-blue-900/40'
               }`}
             />
           </div>
@@ -135,9 +135,9 @@ export const TargetJobSection: React.FC<TargetJobSectionProps> = ({
                 type="button"
                 id={`chip-role-${r.replace(/\s+/g, '-').toLowerCase()}`}
                 onClick={() => onRoleChange(r)}
-                className={`text-[11px] px-2 py-0.5 rounded-md border transition-colors ${
+                className={`text-[11px] px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
                   role.toLowerCase() === r.toLowerCase()
-                    ? 'bg-indigo-50 dark:bg-indigo-950/70 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 font-medium'
+                    ? 'bg-blue-50 dark:bg-blue-950/70 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 font-medium'
                     : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-slate-600 dark:text-slate-300'
                 }`}
               >

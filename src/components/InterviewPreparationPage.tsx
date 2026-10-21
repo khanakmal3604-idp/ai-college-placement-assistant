@@ -65,7 +65,7 @@ export const InterviewPreparationPage: React.FC<InterviewPreparationPageProps> =
   onUpdateTargetInfo
 }) => {
   // Setup area states
-  const [company, setCompany] = useState(initialCompany || 'Google');
+  const [company, setCompany] = useState(initialCompany || 'Target Employer');
   const [role, setRole] = useState(initialRole || 'Software Development Engineer');
   const [jd, setJd] = useState(initialJd || '');
   const [isSetupOpen, setIsSetupOpen] = useState(false);
@@ -93,7 +93,7 @@ export const InterviewPreparationPage: React.FC<InterviewPreparationPageProps> =
   const [questionSet, setQuestionSet] = useState<InterviewQuestionSet>(() => {
     return generateInterviewQuestions(
       {
-        candidateName: aiAnalysis?.candidateName || uploadedFile?.name || 'Aarav Sharma',
+        candidateName: aiAnalysis?.candidateName || uploadedFile?.name || 'Candidate',
         skills: aiAnalysis?.skills || ['Python', 'SQL', 'React', 'Docker', 'Machine Learning', 'Data Structures & Algorithms'],
         projects: aiAnalysis?.projects,
         education: aiAnalysis?.education,
@@ -101,11 +101,11 @@ export const InterviewPreparationPage: React.FC<InterviewPreparationPageProps> =
         extractedResumeText: extractedText || uploadedFile?.extractedText
       },
       {
-        targetCompany: initialCompany || 'Google',
+        targetCompany: initialCompany || 'Target Employer',
         targetRole: initialRole || 'Software Development Engineer',
         jobDescription: initialJd
       },
-      true // Demo Preview
+      !initialCompany && !uploadedFile
     );
   });
 
@@ -267,15 +267,15 @@ export const InterviewPreparationPage: React.FC<InterviewPreparationPageProps> =
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
               <div className="flex items-center space-x-2.5">
-                <div className="w-8 h-8 rounded-xl bg-indigo-500/30 border border-indigo-400/40 flex items-center justify-center text-indigo-300">
+                <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white">
                   <Sparkles className="w-4 h-4" />
                 </div>
-                <span className="text-xs font-bold uppercase tracking-widest text-indigo-200">
-                  Phase 7: Separate Interview Question Generator
+                <span className="text-xs font-bold uppercase tracking-wider text-blue-200">
+                  PlaceMentor AI PRO • Targeted Mock Interview Practice
                 </span>
                 {questionSet.isDemoPreview && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40">
-                    Demo Preview
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40">
+                    Sample Track
                   </span>
                 )}
               </div>
@@ -377,7 +377,7 @@ export const InterviewPreparationPage: React.FC<InterviewPreparationPageProps> =
                 <FileText className="w-4 h-4 text-indigo-500" />
                 <span className="font-semibold text-slate-900 dark:text-white">Active Resume:</span>
                 <span className="text-slate-600 dark:text-slate-300 font-mono">
-                  {uploadedFile?.name || 'Aarav_Sharma_BTech_CSE_Resume.pdf'}
+                  {uploadedFile?.name || (aiAnalysis ? 'Analyzed_Resume.pdf' : 'No Resume Uploaded')}
                 </span>
               </div>
               <div className="flex items-center space-x-3 text-slate-500 dark:text-slate-400">
@@ -745,14 +745,18 @@ export const InterviewPreparationPage: React.FC<InterviewPreparationPageProps> =
                   </div>
 
                   {currentFocusQuestion.practiceTips && (
-                    <div className="text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 p-3 rounded-xl border border-indigo-200 dark:border-indigo-900/50">
-                      <strong>💡 Practice Tip:</strong> {currentFocusQuestion.practiceTips}
+                    <div className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 p-3 rounded-xl border border-blue-200 dark:border-blue-900/50">
+                      <span className="font-semibold inline-flex items-center gap-1.5 mr-1">
+                        <Lightbulb className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                        Practice Tip:
+                      </span>
+                      <span>{currentFocusQuestion.practiceTips}</span>
                     </div>
                   )}
 
                   {currentFocusQuestion.exampleFollowUp && (
                     <div className="text-xs text-slate-600 dark:text-slate-400 flex items-start gap-1.5 pt-1">
-                      <CornerDownRight className="w-3.5 h-3.5 mt-0.5 text-indigo-500 shrink-0" />
+                      <CornerDownRight className="w-3.5 h-3.5 mt-0.5 text-blue-500 shrink-0" />
                       <span><strong>Expected Follow-up:</strong> {currentFocusQuestion.exampleFollowUp}</span>
                     </div>
                   )}
@@ -766,15 +770,16 @@ export const InterviewPreparationPage: React.FC<InterviewPreparationPageProps> =
                 <button
                   type="button"
                   onClick={() => setActiveNoteQuestionId(activeNoteQuestionId === currentFocusQuestion.id ? null : currentFocusQuestion.id)}
-                  className="text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1.5"
+                  className="text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 flex items-center gap-1.5 cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>{activeNoteQuestionId === currentFocusQuestion.id ? 'Close Practice Scratchpad' : 'Practice Answering (Scratchpad)'}</span>
                 </button>
 
                 {notes[currentFocusQuestion.id] && (
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
-                    ✓ Notes Saved
+                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" />
+                    Notes Saved
                   </span>
                 )}
               </div>
@@ -897,13 +902,20 @@ export const InterviewPreparationPage: React.FC<InterviewPreparationPageProps> =
                         <button
                           type="button"
                           onClick={() => togglePracticed(q.id)}
-                          className={`text-xs px-2.5 py-1 rounded-lg font-semibold border transition-colors ${
+                          className={`text-xs px-2.5 py-1 rounded-lg font-semibold border transition-colors cursor-pointer ${
                             isPracticed
                               ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-300'
                               : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
                           }`}
                         >
-                          {isPracticed ? '✓ Practiced' : 'Mark Practiced'}
+                          {isPracticed ? (
+                            <span className="inline-flex items-center gap-1">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                              <span>Practiced</span>
+                            </span>
+                          ) : (
+                            'Mark Practiced'
+                          )}
                         </button>
                       </div>
                     </div>

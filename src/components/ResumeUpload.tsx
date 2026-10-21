@@ -213,13 +213,13 @@ export const ResumeUpload: React.FC<ResumeUploadProps> = ({
           onClick={() => fileInputRef.current?.click()}
           className={`cursor-pointer rounded-xl border-2 border-dashed transition-all duration-200 p-6 sm:p-8 text-center flex flex-col items-center justify-center ${
             isDragging
-              ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/40 scale-[0.99]'
+              ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-950/40 scale-[0.99]'
               : error || extractionError
               ? 'border-rose-300 dark:border-rose-800 bg-rose-50/30 dark:bg-rose-950/20 hover:bg-rose-50/50'
-              : 'border-slate-300 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 bg-slate-50/50 dark:bg-slate-950/40 hover:bg-indigo-50/20 dark:hover:bg-indigo-950/20'
+              : 'border-slate-300 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 bg-slate-50/50 dark:bg-slate-950/40 hover:bg-blue-50/20 dark:hover:bg-blue-950/20'
           }`}
         >
-          <div className="w-12 h-12 rounded-full bg-indigo-100 dark:bg-indigo-950/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400 mb-3 shadow-inner">
+          <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-950/80 flex items-center justify-center text-blue-600 dark:text-blue-400 mb-3 shadow-inner">
             <Upload className="w-6 h-6" />
           </div>
           <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
@@ -239,18 +239,18 @@ export const ResumeUpload: React.FC<ResumeUploadProps> = ({
                 type="button"
                 id="btn-sample-sde-resume"
                 onClick={() => handleSampleResume('sde')}
-                className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-medium rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-700 dark:text-slate-300 shadow-2xs transition-colors"
+                className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-medium rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 text-slate-700 dark:text-slate-300 shadow-2xs transition-colors cursor-pointer"
               >
-                <FileText className="w-3 h-3 text-indigo-500 dark:text-indigo-400" />
+                <FileText className="w-3 h-3 text-blue-500 dark:text-blue-400" />
                 <span>CS / SDE Resume</span>
               </button>
               <button
                 type="button"
                 id="btn-sample-da-resume"
                 onClick={() => handleSampleResume('da')}
-                className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-medium rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-700 dark:text-slate-300 shadow-2xs transition-colors"
+                className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-medium rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 text-slate-700 dark:text-slate-300 shadow-2xs transition-colors cursor-pointer"
               >
-                <FileText className="w-3 h-3 text-indigo-500 dark:text-indigo-400" />
+                <FileText className="w-3 h-3 text-blue-500 dark:text-blue-400" />
                 <span>Data Analyst Resume</span>
               </button>
             </div>
@@ -258,10 +258,10 @@ export const ResumeUpload: React.FC<ResumeUploadProps> = ({
         </div>
       ) : (
         /* Selected File Card */
-        <div id="resume-selected-card" className="p-4 rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/40 dark:bg-indigo-950/30">
+        <div id="resume-selected-card" className="p-4 rounded-xl border border-blue-200 dark:border-blue-800/80 bg-blue-50/40 dark:bg-blue-950/30">
           <div className="flex items-start justify-between">
             <div className="flex items-center space-x-3 min-w-0">
-              <div className="w-11 h-11 rounded-lg bg-indigo-600 dark:bg-indigo-500 text-white flex items-center justify-center shadow-xs shrink-0">
+              <div className="w-11 h-11 rounded-lg bg-blue-600 dark:bg-blue-500 text-white flex items-center justify-center shadow-xs shrink-0">
                 {isExtracting ? (
                   <Loader2 className="w-6 h-6 animate-spin text-white" />
                 ) : (
@@ -276,7 +276,7 @@ export const ResumeUpload: React.FC<ResumeUploadProps> = ({
                   <span>{formatFileSize(uploadedFile.size)}</span>
                   <span>•</span>
                   {isExtracting ? (
-                    <span className="text-indigo-600 dark:text-indigo-400 font-medium flex items-center gap-1">
+                    <span className="text-blue-600 dark:text-blue-400 font-medium flex items-center gap-1">
                       <Loader2 className="w-3 h-3 inline animate-spin" /> Extracting PDF text...
                     </span>
                   ) : extractedText ? (
@@ -296,7 +296,7 @@ export const ResumeUpload: React.FC<ResumeUploadProps> = ({
                 id="resume-change-btn"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isExtracting}
-                className="px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-md transition-colors disabled:opacity-50"
+                className="px-2.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/60 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
               >
                 Replace
               </button>

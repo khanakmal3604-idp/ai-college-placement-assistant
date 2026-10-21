@@ -1,11 +1,7 @@
 import React, { useState } from 'react';
 import {
-  Sparkles,
   Award,
   CheckCircle2,
-  AlertTriangle,
-  BookOpen,
-  Calendar,
   HelpCircle,
   TrendingUp,
   FileText,
@@ -14,14 +10,15 @@ import {
   Copy,
   Printer,
   Clock,
-  Layers,
   Check,
   Tag,
   Code,
   Database,
   Brain,
   Binary,
-  Users
+  Users,
+  Info,
+  AlertTriangle
 } from 'lucide-react';
 import { PlacementAnalysisResult } from '../types';
 
@@ -38,8 +35,16 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
   const [activeViewTab, setActiveViewTab] = useState<'all' | 'skills' | 'gaps' | 'roadmap' | 'questions'>('all');
   const [selectedQuestionCategory, setSelectedQuestionCategory] = useState<string>('All');
 
+  // Defensive array extractions ensuring no null/undefined mapping crashes
+  const strongSkills = Array.isArray(result?.strongSkills) ? result.strongSkills : [];
+  const missingSkills = Array.isArray(result?.missingSkills) ? result.missingSkills : [];
+  const skillBreakdown = Array.isArray(result?.skillBreakdown) ? result.skillBreakdown : [];
+  const keyStrengths = Array.isArray(result?.keyStrengths) ? result.keyStrengths : [];
+  const preparationRoadmap = Array.isArray(result?.preparationRoadmap) ? result.preparationRoadmap : [];
+  const mockInterviewQuestions = Array.isArray(result?.mockInterviewQuestions) ? result.mockInterviewQuestions : [];
+
   // Fallback recommended keywords if not present
-  const keywordsList = result.recommendedKeywords && result.recommendedKeywords.length > 0
+  const keywordsList = Array.isArray(result?.recommendedKeywords) && result.recommendedKeywords.length > 0
     ? result.recommendedKeywords
     : [
         'Data Structures & Algorithms',
@@ -54,19 +59,21 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
       ];
 
   const handleCopySummary = () => {
-    const summaryText = `AI College Placement Assistant — Match Analysis Report
-Role: ${result.targetRole} (${result.targetCompany || 'Campus Placement'})
-Overall Match Score: ${result.overallScore}/100 (${result.matchStatus})
-Skills Match: ${result.skillsMatchPercentage}% | ATS Readability: ${result.atsReadabilityScore}/100
+    const summaryText = `PlaceMentor AI PRO — Match Analysis Report
+Role: ${result?.targetRole || 'Target Role'} (${result?.targetCompany || 'Campus Placement'})
+Overall Semantic Match Score: ${result?.overallScore ?? 0}/100 (${result?.matchStatus || 'Evaluated'})
+Skills Coverage: ${result?.skillsMatchPercentage ?? 0}% | ATS Readability Score: ${result?.atsReadabilityScore ?? 0}/100
+
+Disclaimer: This score represents contextual alignment for preparation guidance and does not guarantee interview shortlisting.
 
 Summary:
-${result.summaryText}
+${result?.summaryText || ''}
 
 Key Strengths:
-${result.keyStrengths.map(s => `• ${s.title}: ${s.description}`).join('\n')}
+${keyStrengths.map(s => `• ${s.title}: ${s.description}`).join('\n')}
 
 Missing Skills / Gaps:
-${result.missingSkills.map(m => `• ${m.name} (${m.impact} Priority): ${m.recommendedResource}`).join('\n')}
+${missingSkills.map(m => `• ${m.name} (${m.impact} Priority): ${m.recommendedResource}`).join('\n')}
 `;
     navigator.clipboard.writeText(summaryText);
     setCopied(true);
@@ -77,10 +84,10 @@ ${result.missingSkills.map(m => `• ${m.name} (${m.impact} Priority): ${m.recom
     window.print();
   };
 
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800';
-    if (score >= 65) return 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800';
-    return 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800';
+  const getScoreBadge = (score: number) => {
+    if (score >= 80) return 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/80 border-emerald-200 dark:border-emerald-800';
+    if (score >= 65) return 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/80 border-blue-200 dark:border-blue-800';
+    return 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/80 border-amber-200 dark:border-amber-800';
   };
 
   const getImpactBadge = (impact: 'High' | 'Medium' | 'Low') => {
@@ -89,30 +96,30 @@ ${result.missingSkills.map(m => `• ${m.name} (${m.impact} Priority): ${m.recom
     return 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800';
   };
 
-  // Group interview questions by category (Python, SQL, Machine Learning, DSA, HR)
   const questionCategories = ['All', 'Python', 'SQL', 'Machine Learning', 'DSA', 'HR'];
 
   const getCategoryIcon = (category: string) => {
     switch (category.toLowerCase()) {
       case 'python':
-        return <Code className="w-3.5 h-3.5 text-blue-500" />;
+        return <Code className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />;
       case 'sql':
-        return <Database className="w-3.5 h-3.5 text-amber-500" />;
+        return <Database className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />;
       case 'machine learning':
-        return <Brain className="w-3.5 h-3.5 text-purple-500" />;
+        return <Brain className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />;
       case 'dsa':
-        return <Binary className="w-3.5 h-3.5 text-emerald-500" />;
+        return <Binary className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />;
       case 'hr':
       case 'behavioral / hr':
-        return <Users className="w-3.5 h-3.5 text-rose-500" />;
+        return <Users className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />;
       default:
-        return <HelpCircle className="w-3.5 h-3.5 text-indigo-500" />;
+        return <HelpCircle className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />;
     }
   };
 
   const filteredQuestions = selectedQuestionCategory === 'All'
-    ? result.mockInterviewQuestions
-    : result.mockInterviewQuestions.filter(q => {
+    ? mockInterviewQuestions
+    : mockInterviewQuestions.filter(q => {
+        if (!q || !q.category) return false;
         if (selectedQuestionCategory === 'HR') {
           return q.category === 'HR' || q.category === 'Behavioral / HR';
         }
@@ -120,25 +127,33 @@ ${result.missingSkills.map(m => `• ${m.name} (${m.impact} Priority): ${m.recom
       });
 
   return (
-    <section id="results-dashboard" className="mt-8 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <section id="results-dashboard" className="space-y-6">
       
-      {/* Demo Preview Header Notice */}
-      <div id="demo-preview-notice" className="bg-gradient-to-r from-indigo-500/10 via-emerald-500/10 to-blue-500/10 dark:from-indigo-950/30 dark:via-emerald-950/30 dark:to-blue-950/30 border border-indigo-200/80 dark:border-indigo-800/60 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+      {/* 1. Header Information & Actions Bar */}
+      <div id="demo-preview-notice" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
         <div className="flex items-start space-x-3">
-          <div className="w-9 h-9 rounded-xl bg-indigo-600 dark:bg-indigo-500 text-white flex items-center justify-center shrink-0 shadow-xs mt-0.5 sm:mt-0">
-            <Sparkles className="w-5 h-5" />
+          <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
+            <TrendingUp className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-indigo-900 dark:text-indigo-200 bg-indigo-100 dark:bg-indigo-950/80 px-2 py-0.5 rounded-md">
-                Frontend Prototype Dashboard
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                Match Report
               </span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                Demo Preview Data
-              </span>
+              {result.isDemoPreview ? (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3" />
+                  Sample Track Data
+                </span>
+              ) : (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" />
+                  Candidate Resume Analyzed
+                </span>
+              )}
             </div>
-            <p className="text-xs text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">
-              This interactive dashboard showcases the complete end-to-end placement readiness evaluation and interview preparation roadmap using sample candidate benchmark data.
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+              Target role: <strong className="text-slate-900 dark:text-white">{result.targetRole}</strong> at <strong className="text-slate-900 dark:text-white">{result.targetCompany || 'Target Employer'}</strong>.
             </p>
           </div>
         </div>
@@ -148,138 +163,159 @@ ${result.missingSkills.map(m => `• ${m.name} (${m.impact} Priority): ${m.recom
             id="btn-copy-summary"
             onClick={handleCopySummary}
             type="button"
-            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 shadow-2xs transition-colors"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 shadow-2xs transition-colors cursor-pointer"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-slate-500" />}
             <span>{copied ? 'Copied' : 'Copy Summary'}</span>
           </button>
           <button
             id="btn-print-report"
             onClick={handlePrint}
             type="button"
-            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 shadow-2xs transition-colors"
-            title="Print or save PDF report"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 shadow-2xs transition-colors cursor-pointer"
+            title="Print report"
           >
-            <Printer className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+            <Printer className="w-3.5 h-3.5 text-slate-500" />
             <span className="hidden sm:inline">Print Report</span>
           </button>
         </div>
       </div>
 
-      {/* Target Meta & Score Overview Card */}
-      <div id="overview-score-card" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs transition-colors duration-200">
+      {/* 2. Target Meta & Score Overview Card */}
+      <div id="overview-score-card" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
         
         {/* Top Info Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-6 border-b border-slate-100 dark:border-slate-800 gap-4">
           <div>
-            <div className="flex items-center space-x-2 text-xs text-indigo-700 dark:text-indigo-400 font-semibold mb-1">
+            <div className="flex items-center space-x-2 text-xs text-blue-700 dark:text-blue-400 font-semibold mb-1">
               <Building2 className="w-4 h-4" />
               <span>{result.targetCompany || 'Campus Placement'}</span>
               <span>•</span>
               <Briefcase className="w-4 h-4" />
               <span>{result.targetRole}</span>
-              <span className="px-1.5 py-0.2 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">Demo Preview</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
               Placement Readiness Evaluation
             </h2>
             <div className="flex items-center space-x-3 mt-1 text-xs text-slate-500 dark:text-slate-400">
               <span className="flex items-center space-x-1">
-                <FileText className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                <FileText className="w-3.5 h-3.5 text-slate-400" />
                 <span className="font-medium text-slate-700 dark:text-slate-300">{result.resumeFileName}</span>
               </span>
               <span>•</span>
-              <span>Analyzed on {result.analyzedAt}</span>
+              <span>Evaluated on {result.analyzedAt}</span>
             </div>
           </div>
 
-          {/* Quick Re-Analyze Button */}
           <button
             id="btn-edit-reanalyze"
             onClick={onReAnalyze}
             type="button"
-            className="self-start md:self-auto px-4 py-2 text-xs sm:text-sm font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-xl border border-indigo-200 dark:border-indigo-800 transition-colors"
+            className="self-start md:self-auto px-4 py-2 text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/60 rounded-xl border border-blue-200 dark:border-blue-800 transition-colors cursor-pointer"
           >
-            Edit Inputs / Re-test
+            Adjust Target / Re-test
           </button>
         </div>
 
-        {/* 3 Metric High-Level Cards */}
+        {/* 3 Metric Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           
-          {/* 1. Overall Match Score */}
-          <div id="metric-overall-score" className="p-5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 flex flex-col justify-between">
+          {/* 1. Overall Semantic Match Score */}
+          <div id="metric-overall-score" className="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Overall Match Score
+                Semantic Match Score
               </span>
-              <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold border ${getScoreColor(result.overallScore)}`}>
+              <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold border ${getScoreBadge(result.overallScore)}`}>
                 {result.matchStatus}
               </span>
             </div>
             <div className="my-3 flex items-baseline space-x-2">
-              <span className="text-4xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight">
+              <span className="text-4xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
                 {result.overallScore}
               </span>
-              <span className="text-lg font-semibold text-slate-400 dark:text-slate-500">/ 100</span>
+              <span className="text-lg font-semibold text-slate-400">/ 100</span>
             </div>
-            <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
-              <div
-                className="bg-indigo-600 dark:bg-indigo-500 h-2 rounded-full transition-all duration-700"
-                style={{ width: `${result.overallScore}%` }}
-              />
+            <div className="space-y-1.5">
+              <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
+                <div
+                  className="bg-blue-600 dark:bg-blue-500 h-2 rounded-full transition-all duration-700"
+                  style={{ width: `${result.overallScore}%` }}
+                />
+              </div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+                Contextual similarity against role description
+              </p>
             </div>
           </div>
 
           {/* 2. Skills Match percentage */}
-          <div id="metric-skills-match" className="p-5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 flex flex-col justify-between">
+          <div id="metric-skills-match" className="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Skills Match
+                Skills Coverage
               </span>
-              <Award className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <Award className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             </div>
             <div className="my-3 flex items-baseline space-x-2">
-              <span className="text-4xl sm:text-5xl font-black text-indigo-700 dark:text-indigo-400 tracking-tight">
+              <span className="text-4xl sm:text-5xl font-black text-blue-700 dark:text-blue-400 tracking-tight font-mono">
                 {result.skillsMatchPercentage}%
               </span>
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">of core requirements</span>
             </div>
-            <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
-              <div
-                className="bg-indigo-500 dark:bg-indigo-400 h-2 rounded-full transition-all duration-700"
-                style={{ width: `${result.skillsMatchPercentage}%` }}
-              />
+            <div className="space-y-1.5">
+              <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
+                <div
+                  className="bg-blue-600 dark:bg-blue-500 h-2 rounded-full transition-all duration-700"
+                  style={{ width: `${result.skillsMatchPercentage}%` }}
+                />
+              </div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+                {result.strongSkills.length} verified strengths matching
+              </p>
             </div>
           </div>
 
-          {/* 3. ATS Compatibility percentage */}
-          <div id="metric-ats-score" className="p-5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 flex flex-col justify-between">
+          {/* 3. ATS Readability percentage */}
+          <div id="metric-ats-score" className="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                ATS Compatibility
+                ATS Readability Index
               </span>
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div className="my-3 flex items-baseline space-x-2">
-              <span className="text-4xl sm:text-5xl font-black text-emerald-700 dark:text-emerald-400 tracking-tight">
+              <span className="text-4xl sm:text-5xl font-black text-emerald-700 dark:text-emerald-400 tracking-tight font-mono">
                 {result.atsReadabilityScore}%
               </span>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">parser readability</span>
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">parser format score</span>
             </div>
-            <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
-              <div
-                className="bg-emerald-500 dark:bg-emerald-400 h-2 rounded-full transition-all duration-700"
-                style={{ width: `${result.atsReadabilityScore}%` }}
-              />
+            <div className="space-y-1.5">
+              <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
+                <div
+                  className="bg-emerald-600 dark:bg-emerald-500 h-2 rounded-full transition-all duration-700"
+                  style={{ width: `${result.atsReadabilityScore}%` }}
+                />
+              </div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+                Structural parsing & contact visibility
+              </p>
             </div>
           </div>
 
         </div>
 
+        {/* Disclaimer Callout Box */}
+        <div className="mt-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-start space-x-2 text-xs text-slate-600 dark:text-slate-400">
+          <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            <strong>Guidance Disclaimer:</strong> Match scores represent semantic alignment between candidate resume text and target requirements. This analysis serves as an academic and study preparation aid, and does not represent an official employer ATS benchmark or employment guarantee.
+          </p>
+        </div>
+
         {/* Executive Summary */}
-        <div className="mt-5 p-4 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60">
-          <p className="text-xs font-bold uppercase tracking-wider text-indigo-900 dark:text-indigo-300 mb-1">
+        <div className="mt-4 p-4 rounded-xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/60">
+          <p className="text-xs font-bold uppercase tracking-wider text-blue-900 dark:text-blue-300 mb-1">
             Analysis Overview
           </p>
           <p className="text-sm font-semibold text-slate-900 dark:text-white mb-1">
@@ -294,21 +330,21 @@ ${result.missingSkills.map(m => `• ${m.name} (${m.impact} Priority): ${m.recom
         <div id="recommended-keywords-section" className="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center space-x-2">
-              <Tag className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Recommended Keywords to Include in Resume
+              <Tag className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                Recommended Keywords for Resume Optimization
               </span>
             </div>
-            <span className="text-[11px] text-slate-400 dark:text-slate-500">Essential for ATS screening</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">Contextual terms from job description</span>
           </div>
 
           <div className="flex flex-wrap gap-2">
             {keywordsList.map((kw, idx) => (
               <span
                 key={idx}
-                className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 transition-colors"
+                className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />
                 <span>{kw}</span>
               </span>
             ))}
@@ -317,115 +353,119 @@ ${result.missingSkills.map(m => `• ${m.name} (${m.impact} Priority): ${m.recom
 
       </div>
 
-      {/* Filter Navigation Tabs */}
+      {/* 3. Navigation Tabs */}
       <div className="flex items-center space-x-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto">
         <button
           type="button"
           id="tab-view-all"
           onClick={() => setActiveViewTab('all')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
             activeViewTab === 'all'
-              ? 'bg-indigo-600 text-white shadow-xs'
+              ? 'bg-blue-600 text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          All Insights & Modules
+          All Modules
         </button>
         <button
           type="button"
           id="tab-view-skills"
           onClick={() => setActiveViewTab('skills')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
             activeViewTab === 'skills'
-              ? 'bg-indigo-600 text-white shadow-xs'
+              ? 'bg-blue-600 text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          Strong Skills & Strengths
+          Strong Skills ({strongSkills.length})
         </button>
         <button
           type="button"
           id="tab-view-gaps"
           onClick={() => setActiveViewTab('gaps')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
             activeViewTab === 'gaps'
-              ? 'bg-indigo-600 text-white shadow-xs'
+              ? 'bg-blue-600 text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          Missing Skills & Actionable Improvements
+          Skill Gaps ({missingSkills.length})
         </button>
         <button
           type="button"
           id="tab-view-roadmap"
           onClick={() => setActiveViewTab('roadmap')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
             activeViewTab === 'roadmap'
-              ? 'bg-indigo-600 text-white shadow-xs'
+              ? 'bg-blue-600 text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          Preparation Roadmap (Week 1 - 4)
+          Preparation Roadmap ({preparationRoadmap.length > 0 ? `${preparationRoadmap.length} Weeks` : 'Week 1 - 4'})
         </button>
         <button
           type="button"
           id="tab-view-questions"
           onClick={() => setActiveViewTab('questions')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
             activeViewTab === 'questions'
-              ? 'bg-indigo-600 text-white shadow-xs'
+              ? 'bg-blue-600 text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          Interview Questions
+          Interview Questions ({mockInterviewQuestions.length})
         </button>
       </div>
 
-      {/* Grid: Skills Match Breakdown & Strong Skills */}
+      {/* 4. Skills Match Breakdown & Strengths */}
       {(activeViewTab === 'all' || activeViewTab === 'skills') && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           
-          {/* Strong Skills & Verified Proficiencies */}
+          {/* Strong Skills */}
           <div id="strong-skills-card" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
             <div className="flex items-center space-x-2.5 mb-4">
               <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/80 flex items-center justify-center text-emerald-600 dark:text-emerald-400 font-semibold text-sm">
                 <CheckCircle2 className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Strong Skills</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Skills present in resume that directly match job criteria</p>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Verified Strengths</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Skills present in resume that match role requirements</p>
               </div>
             </div>
 
-            <div className="space-y-3">
-              {result.strongSkills.map((skill, idx) => (
-                <div key={idx} className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:border-emerald-200 dark:hover:border-emerald-800 transition-colors">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white">{skill.name}</span>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                      {skill.proficiency}
-                    </span>
+            {strongSkills.length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400 italic p-3">No direct strong skills identified.</p>
+            ) : (
+              <div className="space-y-3">
+                {strongSkills.map((skill, idx) => (
+                  <div key={idx} className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-sm font-bold text-slate-900 dark:text-white">{skill.name}</span>
+                      <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        {skill.proficiency}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {skill.context}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {skill.context}
-                  </p>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
 
-            {/* Category breakdown bars */}
+            {/* Category match bars */}
             <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                Category Match Breakdown
+                Category Coverage Breakdown
               </p>
-              {result.skillBreakdown.map((cat, idx) => (
+              {skillBreakdown.map((cat, idx) => (
                 <div key={idx} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-700 dark:text-slate-300">{cat.category}</span>
-                    <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">{cat.score}%</span>
+                    <span className="font-mono font-bold text-blue-600 dark:text-blue-400">{cat.score}%</span>
                   </div>
                   <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                    <div className="bg-indigo-600 dark:bg-indigo-500 h-1.5 rounded-full" style={{ width: `${cat.score}%` }} />
+                    <div className="bg-blue-600 dark:bg-blue-500 h-1.5 rounded-full" style={{ width: `${cat.score}%` }} />
                   </div>
                 </div>
               ))}
@@ -436,191 +476,170 @@ ${result.missingSkills.map(m => `• ${m.name} (${m.impact} Priority): ${m.recom
           <div id="key-strengths-card" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
             <div>
               <div className="flex items-center space-x-2.5 mb-4">
-                <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-semibold text-sm">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/80 flex items-center justify-center text-blue-600 dark:text-blue-400 font-semibold text-sm">
                   <Award className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Key Strengths & Differentiators</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Competitive advantages identified in your profile</p>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Key Differentiators</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Competitive advantages identified in your background</p>
                 </div>
               </div>
 
-              <div className="space-y-3.5">
-                {result.keyStrengths.map((ks, idx) => (
-                  <div key={idx} className="p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-950/80 bg-indigo-50/20 dark:bg-indigo-950/20">
-                    <div className="flex items-start space-x-2.5">
-                      <div className="w-2 h-2 rounded-full bg-indigo-600 dark:bg-indigo-400 mt-1.5 shrink-0" />
-                      <div>
-                        <h4 className="text-xs font-bold text-slate-900 dark:text-white mb-0.5">{ks.title}</h4>
-                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-1.5">{ks.description}</p>
-                        {ks.evidence && (
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 italic">
-                            Evidence: {ks.evidence}
-                          </p>
-                        )}
-                      </div>
+              {keyStrengths.length === 0 ? (
+                <p className="text-xs text-slate-500 dark:text-slate-400 italic p-3">No key differentiators recorded.</p>
+              ) : (
+                <div className="space-y-3.5">
+                  {keyStrengths.map((ks, idx) => (
+                    <div key={idx} className="p-3.5 rounded-xl border border-blue-100 dark:border-blue-950/80 bg-blue-50/20 dark:bg-blue-950/20">
+                      <p className="text-xs font-bold text-slate-900 dark:text-white mb-1">
+                        {ks.title}
+                      </p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {ks.description}
+                      </p>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-400">
-              💡 <strong>Pro Tip:</strong> Use these key strengths as core talking points during the "Tell me about yourself" section of your interview.
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
         </div>
       )}
 
-      {/* Grid: Missing Skills & Actionable Improvements */}
+      {/* 5. Missing Skills & Gaps */}
       {(activeViewTab === 'all' || activeViewTab === 'gaps') && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          
-          {/* Missing Skills / Skill Gaps */}
-          <div id="missing-skills-card" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
-            <div className="flex items-center space-x-2.5 mb-4">
-              <div className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/80 flex items-center justify-center text-rose-600 dark:text-rose-400 font-semibold text-sm">
-                <AlertTriangle className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Missing Skills</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Requirements from JD not clearly substantiated in your resume</p>
-              </div>
-            </div>
-
-            <div className="space-y-3.5">
-              {result.missingSkills.map((gap, idx) => (
-                <div key={idx} className="p-3.5 rounded-xl border border-rose-100 dark:border-rose-900/60 bg-rose-50/20 dark:bg-rose-950/20">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white">{gap.name}</span>
-                    <div className="flex items-center space-x-1.5">
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${getImpactBadge(gap.impact)}`}>
-                        {gap.impact} Priority
-                      </span>
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-0.5">
-                        <Clock className="w-3 h-3 text-slate-400 dark:text-slate-500" /> {gap.learningTime}
-                      </span>
-                    </div>
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mb-2">
-                    {gap.reason}
-                  </p>
-                  <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs text-indigo-900 dark:text-indigo-300 flex items-start space-x-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
-                    <span><strong>Action:</strong> {gap.recommendedResource}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Actionable Improvements */}
-          <div id="actionable-improvements-card" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
-            <div className="flex items-center space-x-2.5 mb-4">
-              <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-semibold text-sm">
-                <TrendingUp className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Actionable Improvements</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Concrete steps to improve shortlist probability & interview conversion</p>
-              </div>
-            </div>
-
-            <div className="space-y-3.5">
-              {result.actionableSuggestions.map((action) => (
-                <div key={action.id} className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/40">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-bold text-indigo-900 dark:text-indigo-300 uppercase tracking-wider">
-                      {action.area}
-                    </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-300">
-                      {action.priority}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 italic mb-1">
-                    "{action.currentObservation}"
-                  </p>
-                  <p className="text-xs font-medium text-slate-800 dark:text-slate-200 mb-2">
-                    {action.suggestion}
-                  </p>
-
-                  {action.exampleSnippet && (
-                    <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/60 font-mono text-[11px] text-slate-800 dark:text-slate-200 leading-relaxed">
-                      <span className="text-indigo-600 dark:text-indigo-400 font-bold font-sans block text-[10px] uppercase mb-0.5">Recommended Resume Bullet:</span>
-                      {action.exampleSnippet}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-
-        </div>
-      )}
-
-      {/* 4-Week Preparation Roadmap Section */}
-      {(activeViewTab === 'all' || activeViewTab === 'roadmap') && (
-        <div id="preparation-roadmap-card" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
-          <div className="flex items-center justify-between mb-5">
+        <div id="missing-skills-section" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-semibold text-sm">
-                <Calendar className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/80 flex items-center justify-center text-rose-600 dark:text-rose-400 font-bold text-sm">
+                !
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Preparation Roadmap</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Week-by-week structured curriculum bridging all detected skill gaps</p>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Identified Skill Gaps & Focus Areas</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Skills present in job description but not detected in resume text</p>
               </div>
             </div>
-            <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/70 px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-800">
-              4 Weeks
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 font-mono">
+              {missingSkills.length} Identified
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {result.preparationRoadmap.map((week, idx) => (
-              <div key={idx} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 px-2.5 py-0.5 rounded-md border border-indigo-100 dark:border-indigo-800">
-                      Week {idx + 1}
-                    </span>
-                    <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">Milestone</span>
+          {missingSkills.length === 0 ? (
+            <div className="p-6 text-center text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20 rounded-xl border border-emerald-200 dark:border-emerald-800/60">
+              No critical skill gaps identified against the provided job description.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {missingSkills.map((gap, idx) => (
+                <div key={idx} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/40 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white">{gap.name}</span>
+                    <div className="flex items-center space-x-2">
+                      <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                        <Clock className="w-3 h-3" /> {gap.learningTime}
+                      </span>
+                      <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase border ${getImpactBadge(gap.impact)}`}>
+                        {gap.impact}
+                      </span>
+                    </div>
                   </div>
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white mb-1.5">
-                    {week.period.includes(':') ? week.period.split(':')[1].trim() : week.period}
-                  </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3 leading-relaxed">
-                    {week.focus}
+
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    <strong>Why it matters:</strong> {gap.reason}
                   </p>
-                  
-                  <div className="space-y-1.5 pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
-                    {week.milestones.map((m, mIdx) => (
-                      <div key={mIdx} className="flex items-start space-x-1.5 text-[11px] text-slate-700 dark:text-slate-300">
-                        <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
-                        <span>{m}</span>
-                      </div>
-                    ))}
+
+                  <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 text-xs text-blue-700 dark:text-blue-300">
+                    <strong>Recommended action:</strong> {gap.recommendedResource}
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
-      {/* Interview Questions Section Grouped by Python, SQL, Machine Learning, DSA, HR */}
+      {/* 6. Preparation Roadmap */}
+      {(activeViewTab === 'all' || activeViewTab === 'roadmap') && (
+        <div id="prep-roadmap-section" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div className="flex items-center justify-between mb-5 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Recommended 4-Week Placement Sprint</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Structured weekly timeline to bridge skill gaps before placement drives</p>
+            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+              30-Day Plan
+            </span>
+          </div>
+
+          {preparationRoadmap.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+              No preparation roadmap steps defined for this role.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {preparationRoadmap.map((week, idx) => {
+                const weekNum = week?.weekNumber ?? (idx + 1);
+                const title = week?.theme || week?.period || `Week ${weekNum} Focus`;
+                const focus = week?.focus || '';
+                const tasks = Array.isArray(week?.tasks) && week.tasks.length > 0
+                  ? week.tasks
+                  : (focus ? [focus] : (Array.isArray(week?.milestones) ? week.milestones.slice(0, 2) : []));
+                const milestones = Array.isArray(week?.milestones) ? week.milestones : [];
+
+                return (
+                  <div key={idx} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850 dark:bg-slate-800/40 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                        Week {weekNum}
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-400">Days {(weekNum - 1) * 7 + 1}–{weekNum * 7}</span>
+                    </div>
+
+                    <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                      {title}
+                    </h4>
+
+                    {tasks.length > 0 && (
+                      <div className="space-y-1.5 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+                        <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase">Focus Tasks:</p>
+                        {tasks.map((task, tIdx) => (
+                          <div key={tIdx} className="text-xs text-slate-700 dark:text-slate-300 flex items-start space-x-1.5">
+                            <span className="text-blue-500 font-bold">•</span>
+                            <span>{task}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {milestones.length > 0 && (
+                      <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
+                        <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1">Milestones:</p>
+                        <div className="space-y-1">
+                          {milestones.map((m, mIdx) => (
+                            <div key={mIdx} className="text-xs text-emerald-700 dark:text-emerald-400 flex items-start space-x-1.5">
+                              <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
+                              <span>{m}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 7. Interview Questions */}
       {(activeViewTab === 'all' || activeViewTab === 'questions') && (
         <div id="interview-questions-section" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-semibold text-sm">
-                <HelpCircle className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Interview Questions</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Targeted practice questions grouped by domain & behavioral competency</p>
-              </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Targeted Interview Questions</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Practice questions grouped by domain category and behavioral competency</p>
             </div>
 
             {/* Category Filter Pills */}
@@ -631,9 +650,9 @@ ${result.missingSkills.map(m => `• ${m.name} (${m.impact} Priority): ${m.recom
                   type="button"
                   id={`btn-filter-q-${cat.toLowerCase().replace(/\s+/g, '-')}`}
                   onClick={() => setSelectedQuestionCategory(cat)}
-                  className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                  className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     selectedQuestionCategory === cat
-                      ? 'bg-indigo-600 text-white shadow-xs'
+                      ? 'bg-blue-600 text-white shadow-xs'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
@@ -644,25 +663,24 @@ ${result.missingSkills.map(m => `• ${m.name} (${m.impact} Priority): ${m.recom
             </div>
           </div>
 
-          {/* Question List */}
           <div className="space-y-3.5">
             {filteredQuestions.map((q, idx) => (
-              <div key={idx} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 dark:bg-slate-800/40 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
+              <div key={idx} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/40">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="inline-flex items-center space-x-1.5 text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                  <span className="inline-flex items-center space-x-1.5 text-[11px] px-2.5 py-0.5 rounded-md font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                     {getCategoryIcon(q.category)}
                     <span>{q.category}</span>
                   </span>
-                  <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono">Question {idx + 1}</span>
+                  <span className="text-[11px] text-slate-400 font-mono">Question {idx + 1}</span>
                 </div>
                 <p className="text-sm font-bold text-slate-900 dark:text-white mb-1.5">
                   "{q.question}"
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-2.5">
-                  <strong>Why Interviewers Ask This:</strong> {q.reasonForAsking}
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                  <strong>Interviewer Objective:</strong> {q.reasonForAsking}
                 </p>
-                <div className="p-2.5 rounded-lg bg-indigo-50/60 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900/60 text-xs text-indigo-950 dark:text-indigo-200">
-                  <strong>Ideal Strategy / Tip:</strong> {q.idealAnswerTip}
+                <div className="p-2.5 rounded-lg bg-blue-50/60 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/60 text-xs text-slate-800 dark:text-slate-200">
+                  <strong>Suggested Approach:</strong> {q.idealAnswerTip}
                 </div>
               </div>
             ))}

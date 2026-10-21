@@ -6,10 +6,10 @@ export const SAMPLE_PRESETS: SampleProfilePreset[] = [
     title: 'Software Development Engineer (SDE) — Google / Tech Giant',
     company: 'Google',
     role: 'Software Development Engineer (Campus Graduate)',
-    resumeFileName: 'Aarav_Sharma_BTech_CSE_Resume.pdf',
+    resumeFileName: 'Sample_SDE_Resume.pdf',
     resumeFileSize: 148200,
-    extractedText: `AARAV SHARMA
-Bangalore, India | aarav.sharma@example.edu | +91 98765 43210 | linkedin.com/in/aarav-sharma | github.com/aaravsharma
+    extractedText: `SAMPLE CANDIDATE (SDE TRACK)
+Bangalore, India | demo.candidate@example.edu | +91 98765 43210 | linkedin.com/in/demo-candidate | github.com/demo-candidate
 
 EDUCATION
 Bachelor of Technology in Computer Science & Engineering
@@ -41,7 +41,7 @@ ACHIEVEMENTS & EXTRACURRICULARS
 • Finalist, Inter-College Hackathon 2024 (Top 10 out of 120 teams).
 • Technical Lead, Campus Open Source & Coding Club (Conducted peer DSA workshops for 150+ juniors).`,
     aiAnalysis: {
-      candidateName: 'Aarav Sharma',
+      candidateName: 'Sample Candidate (SDE Track)',
       cgpa: '8.85 / 10.0',
       skills: [
         'C++', 'Java', 'Python', 'JavaScript', 'TypeScript', 'SQL',
@@ -107,7 +107,7 @@ Qualifications:
       analyzedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       targetCompany: 'Google',
       targetRole: 'Software Development Engineer (Campus Graduate)',
-      resumeFileName: 'Aarav_Sharma_BTech_CSE_Resume.pdf',
+      resumeFileName: 'Sample_SDE_Resume.pdf',
       skillsMatchPercentage: 86,
       atsReadabilityScore: 92,
       isDemoPreview: true,
@@ -317,10 +317,10 @@ Qualifications:
     title: 'Data Analyst / BI Associate — Deloitte / Consulting',
     company: 'Deloitte',
     role: 'Associate Analyst — Business & Data Analytics',
-    resumeFileName: 'Priya_Patel_Data_Analytics_Resume.pdf',
+    resumeFileName: 'Sample_Data_Analytics_Resume.pdf',
     resumeFileSize: 162400,
-    extractedText: `PRIYA PATEL
-Mumbai, India | priya.patel@example.edu | +91 98123 45678 | linkedin.com/in/priyapatel-analytics | github.com/priyapatel-data
+    extractedText: `SAMPLE CANDIDATE (DATA ANALYTICS TRACK)
+Mumbai, India | demo.analytics@example.edu | +91 98123 45678 | linkedin.com/in/demo-analytics | github.com/demo-analytics
 
 EDUCATION
 Bachelor of Technology in Information Technology
@@ -348,7 +348,7 @@ ACHIEVEMENTS & CERTIFICATIONS
 • Google Data Analytics Professional Certificate (Coursera).
 • 1st Place, National Level Data Analytics Hackathon (Analyzed urban traffic dataset).`,
     aiAnalysis: {
-      candidateName: 'Priya Patel',
+      candidateName: 'Sample Candidate (Data Analytics Track)',
       cgpa: '8.70 / 10.0',
       skills: [
         'Python (Pandas, NumPy, Matplotlib, Seaborn)', 'SQL (MySQL, PostgreSQL)', 'R (Basics)',
@@ -413,9 +413,10 @@ Key Responsibilities:
       analyzedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       targetCompany: 'Deloitte',
       targetRole: 'Associate Analyst — Business & Data Analytics',
-      resumeFileName: 'Priya_Patel_Data_Analytics_Resume.pdf',
+      resumeFileName: 'Sample_Data_Analytics_Resume.pdf',
       skillsMatchPercentage: 81,
       atsReadabilityScore: 88,
+      isDemoPreview: true,
       skillBreakdown: [
         {
           category: 'Data Querying & Databases',
@@ -497,7 +498,7 @@ Key Responsibilities:
           area: 'Project Enhancement',
           currentObservation: 'Project shows academic charts in Jupyter, but lacks an interactive web dashboard link.',
           suggestion: 'Publish a live interactive Tableau Public or Power BI link in your resume header.',
-          exampleSnippet: 'Portfolio: tableau.com/profile/priya-patel | github.com/priyapatel-analytics'
+          exampleSnippet: 'Portfolio: tableau.com/profile/demo-analytics | github.com/demo-analytics'
         },
         {
           id: 'del-2',
@@ -571,10 +572,10 @@ Key Responsibilities:
     title: 'Frontend / UI Engineer — Microsoft / Product Tech',
     company: 'Microsoft',
     role: 'Software Engineer — Frontend & UI Platform',
-    resumeFileName: 'Rohan_Mehta_Frontend_Resume.pdf',
+    resumeFileName: 'Sample_Frontend_Resume.pdf',
     resumeFileSize: 135000,
-    extractedText: `ROHAN MEHTA
-Hyderabad, India | rohan.mehta@example.edu | +91 97654 32109 | linkedin.com/in/rohanmehta-dev | github.com/rohanmehta-ui
+    extractedText: `SAMPLE CANDIDATE (FRONTEND TRACK)
+Hyderabad, India | demo.frontend@example.edu | +91 97654 32109 | linkedin.com/in/demo-frontend | github.com/demo-frontend
 
 EDUCATION
 Bachelor of Technology in Computer Science
@@ -600,7 +601,7 @@ ACHIEVEMENTS
 • Open source contributor to popular React UI ecosystem projects.
 • Winner, HackFrontend 2024.`,
     aiAnalysis: {
-      candidateName: 'Rohan Mehta',
+      candidateName: 'Sample Candidate (Frontend Track)',
       cgpa: '8.92 / 10.0',
       skills: [
         'TypeScript', 'JavaScript (ES6+)', 'HTML5', 'CSS3', 'React 18', 'Next.js',
@@ -659,9 +660,10 @@ Responsibilities:
       analyzedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       targetCompany: 'Microsoft',
       targetRole: 'Software Engineer — Frontend & UI Platform',
-      resumeFileName: 'Rohan_Mehta_Frontend_Resume.pdf',
+      resumeFileName: 'Sample_Frontend_Resume.pdf',
       skillsMatchPercentage: 90,
       atsReadabilityScore: 94,
+      isDemoPreview: true,
       skillBreakdown: [
         {
           category: 'Frontend Core & Frameworks',

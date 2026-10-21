@@ -3,45 +3,56 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
-import { Header } from './components/Header';
-import { HeroSection } from './components/HeroSection';
-import { ResumeUpload } from './components/ResumeUpload';
-import { AiResumeAnalysis } from './components/AiResumeAnalysis';
-import { TargetJobSection } from './components/TargetJobSection';
-import { JobDescriptionSection } from './components/JobDescriptionSection';
-import { AnalyzeSection } from './components/AnalyzeSection';
-import { ResultsDashboard } from './components/ResultsDashboard';
-import { AiPreparationPlanSection } from './components/AiPreparationPlan';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthScreen } from './components/AuthScreen';
+import { Sidebar } from './components/Sidebar';
+import { TopNavbar } from './components/TopNavbar';
 import { Footer } from './components/Footer';
-import { SAMPLE_PRESETS, generateDynamicMockAnalysis } from './data/mockData';
-import { generatePreparationPlan } from './services/recommendationService';
+import { ErrorBoundary } from './components/ErrorBoundary';
+
+// Pages
+import { DashboardPage } from './components/pages/DashboardPage';
+import { AiCopilotPage } from './components/pages/AiCopilotPage';
+import { ReadinessRoadmapPage } from './components/pages/ReadinessRoadmapPage';
+import { LearningProgressPage } from './components/pages/LearningProgressPage';
+import { CompareOpportunitiesPage } from './components/pages/CompareOpportunitiesPage';
+import { ResumeAnalysisPage } from './components/pages/ResumeAnalysisPage';
+import { ResumeBuilderPage } from './components/pages/ResumeBuilderPage';
+import { JobMatchingPage } from './components/pages/JobMatchingPage';
+import { PreparationPlanPage } from './components/pages/PreparationPlanPage';
+import { ProfilePage } from './components/pages/ProfilePage';
 import { InterviewPreparationPage } from './components/InterviewPreparationPage';
-import { UploadedFileMeta, PlacementAnalysisResult, SampleProfilePreset, ResumeAiAnalysis as ResumeAiAnalysisType } from './types';
-import { Sparkles, MessageSquareCode } from 'lucide-react';
+import { VoiceInterviewPage } from './components/pages/VoiceInterviewPage';
+import { PracticeArenaPage } from './components/pages/PracticeArenaPage';
+
+import { SAMPLE_PRESETS } from './data/mockData';
+import { generatePreparationPlan } from './services/recommendationService';
+import {
+  NavigationPage,
+  UploadedFileMeta,
+  PlacementAnalysisResult,
+  SampleProfilePreset,
+  ResumeAiAnalysis as ResumeAiAnalysisType
+} from './types';
 
 function MainAppContent() {
-  // Page Navigation State ('dashboard' | 'interview')
-  const [currentPage, setCurrentPage] = useState<'dashboard' | 'interview'>('dashboard');
+  const { isAuthenticated, user, isDemoMode, setIsDemoMode } = useAuth();
 
-  // Input states
-  const [uploadedFile, setUploadedFile] = useState<UploadedFileMeta | null>({
-    name: 'Aarav_Sharma_BTech_CSE_Resume.pdf',
-    size: 148200,
-    type: 'application/pdf',
-    lastModified: Date.now(),
-    extractedText: SAMPLE_PRESETS[0].extractedText || ''
-  });
-  const [extractedText, setExtractedText] = useState<string>(SAMPLE_PRESETS[0].extractedText || '');
-  const [company, setCompany] = useState<string>('Google');
-  const [role, setRole] = useState<string>('Software Development Engineer (Campus Graduate)');
-  const [jobDescription, setJobDescription] = useState<string>(SAMPLE_PRESETS[0].jobDescription);
+  // Page Navigation State ('dashboard' by default)
+  const [currentPage, setCurrentPage] = useState<NavigationPage>('dashboard');
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
+
+  // Clean initial state for new authenticated user
+  const [uploadedFile, setUploadedFile] = useState<UploadedFileMeta | null>(null);
+  const [extractedText, setExtractedText] = useState<string>('');
+  const [company, setCompany] = useState<string>('');
+  const [role, setRole] = useState<string>('');
+  const [jobDescription, setJobDescription] = useState<string>('');
 
   // Gemini AI Resume Analysis states
-  const [aiAnalysis, setAiAnalysis] = useState<ResumeAiAnalysisType | null>(
-    SAMPLE_PRESETS[0].aiAnalysis || null
-  );
+  const [aiAnalysis, setAiAnalysis] = useState<ResumeAiAnalysisType | null>(null);
   const [isAiAnalyzing, setIsAiAnalyzing] = useState<boolean>(false);
   const [aiAnalysisError, setAiAnalysisError] = useState<string | null>(null);
 
@@ -51,17 +62,24 @@ function MainAppContent() {
   const [matchJobError, setMatchJobError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [loadingStep, setLoadingStep] = useState<number>(0);
-  const [loadingMessage, setLoadingMessage] = useState<string>('Comparing your resume with the job description...');
+  const [loadingMessage, setLoadingMessage] = useState<string>(
+    'Comparing your resume with the job description...'
+  );
 
   // Results state
-  const [result, setResult] = useState<PlacementAnalysisResult | null>(SAMPLE_PRESETS[0].result);
+  const [result, setResult] = useState<PlacementAnalysisResult | null>(null);
+
+  // Scroll to top on page change
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [currentPage]);
 
   // Phase 6: AI Preparation Plan derived from candidate skills, missing skills, target role/company
-  const preparationPlan = React.useMemo(() => {
+  const preparationPlan = useMemo(() => {
     if (!result) return null;
     return generatePreparationPlan(
       {
-        candidateName: aiAnalysis?.candidateName || uploadedFile?.name,
+        candidateName: aiAnalysis?.candidateName || user?.name || uploadedFile?.name,
         skills: aiAnalysis?.skills || result.strongSkills.map((s) => s.name),
         education: aiAnalysis?.education,
         projects: aiAnalysis?.projects,
@@ -77,13 +95,9 @@ function MainAppContent() {
         strongSkills: result.strongSkills,
         overallMatchScore: result.overallScore,
       },
-      result.isDemoPreview ?? true
+      result.isDemoPreview ?? isDemoMode
     );
-  }, [result, aiAnalysis, uploadedFile, extractedText, company, role, jobDescription]);
-
-  // Ref to results section for smooth scrolling
-  const resultsRef = useRef<HTMLDivElement>(null);
-  const formRef = useRef<HTMLDivElement>(null);
+  }, [result, aiAnalysis, user, uploadedFile, extractedText, company, role, jobDescription, isDemoMode]);
 
   // Gemini Resume Analysis API handler
   const analyzeResumeWithGemini = useCallback(async (text: string) => {
@@ -99,14 +113,14 @@ function MainAppContent() {
     const abortController = new AbortController();
     const timeoutId = setTimeout(() => {
       abortController.abort();
-    }, 30000);
+    }, 60000);
 
     try {
       const response = await fetch('/api/analyze-resume', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json',
+          Accept: 'application/json',
         },
         body: JSON.stringify({ resumeText: text }),
         signal: abortController.signal,
@@ -151,14 +165,15 @@ function MainAppContent() {
     }
   }, []);
 
-  // Preset Selection Handler
+  // Preset Selection Handler (Explicitly Opt-in Demo)
   const handleSelectPreset = (preset: SampleProfilePreset) => {
+    setIsDemoMode(true);
     setUploadedFile({
       name: preset.resumeFileName,
       size: preset.resumeFileSize,
       type: 'application/pdf',
       lastModified: Date.now(),
-      extractedText: preset.extractedText || ''
+      extractedText: preset.extractedText || '',
     });
     setExtractedText(preset.extractedText || '');
     setCompany(preset.company);
@@ -170,16 +185,16 @@ function MainAppContent() {
     setMatchJobError(null);
     setResumeError(null);
     setJdError(null);
-
-    // Smooth scroll down to results
-    setTimeout(() => {
-      resultsRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
   };
 
   // Sample JD shortcut
   const handleLoadSampleJD = (type: 'sde' | 'da' | 'fe') => {
-    const preset = type === 'sde' ? SAMPLE_PRESETS[0] : type === 'da' ? SAMPLE_PRESETS[1] : SAMPLE_PRESETS[2];
+    const preset =
+      type === 'sde'
+        ? SAMPLE_PRESETS[0]
+        : type === 'da'
+        ? SAMPLE_PRESETS[1]
+        : SAMPLE_PRESETS[2];
     setCompany(preset.company);
     setRole(preset.role);
     setJobDescription(preset.jobDescription);
@@ -187,8 +202,9 @@ function MainAppContent() {
     setMatchJobError(null);
   };
 
-  // Form Reset
+  // Form Reset to clean slate
   const handleReset = () => {
+    setIsDemoMode(false);
     setUploadedFile(null);
     setExtractedText('');
     setCompany('');
@@ -201,16 +217,11 @@ function MainAppContent() {
     setIsAiAnalyzing(false);
     setResumeError(null);
     setJdError(null);
-    formRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  // Re-Analyze / Edit Inputs
-  const handleReAnalyze = () => {
-    formRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   // Handle new uploaded PDF extraction completion -> trigger Gemini analysis
   const handleExtractedTextUpdate = (text: string) => {
+    setIsDemoMode(false);
     setExtractedText(text);
     setMatchJobError(null);
     if (text && text.trim().length >= 10) {
@@ -259,14 +270,14 @@ function MainAppContent() {
     const abortController = new AbortController();
     const timeoutId = setTimeout(() => {
       abortController.abort();
-    }, 30000);
+    }, 60000);
 
     try {
       const response = await fetch('/api/match-job', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json',
+          Accept: 'application/json',
         },
         body: JSON.stringify({
           resumeText: textToUse,
@@ -299,11 +310,6 @@ function MainAppContent() {
         setResult(data.result);
         setMatchJobError(null);
         setIsLoading(false);
-
-        // Smooth scroll to results
-        setTimeout(() => {
-          resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 200);
         return;
       }
 
@@ -326,201 +332,282 @@ function MainAppContent() {
     }
   };
 
-  // If user navigated to the dedicated Interview Preparation Page
-  if (currentPage === 'interview') {
-    return (
-      <div id="placement-assistant-app" className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-200">
-        <Header
-          onSelectPreset={handleSelectPreset}
-          presets={SAMPLE_PRESETS}
-          onReset={handleReset}
-          hasActiveResult={!!result}
-          currentPage={currentPage}
-          onNavigate={setCurrentPage}
-        />
-        <InterviewPreparationPage
-          onBackToDashboard={() => setCurrentPage('dashboard')}
-          targetCompany={company}
-          targetRole={role}
-          jobDescription={jobDescription}
-          uploadedFile={uploadedFile}
-          aiAnalysis={aiAnalysis}
-          extractedText={extractedText}
-          onUpdateTargetInfo={(newCompany, newRole, newJd) => {
-            setCompany(newCompany);
-            setRole(newRole);
-            setJobDescription(newJd);
-          }}
-        />
-        <Footer />
-      </div>
-    );
+  // If user is not authenticated, show professional Google authentication screen
+  if (!isAuthenticated) {
+    return <AuthScreen />;
   }
 
-  return (
-    <div id="placement-assistant-app" className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-200">
-      
-      {/* Header with Navigation */}
-      <Header
-        onSelectPreset={handleSelectPreset}
-        presets={SAMPLE_PRESETS}
-        onReset={handleReset}
-        hasActiveResult={!!result}
-        currentPage={currentPage}
-        onNavigate={setCurrentPage}
-      />
+  // Render Current Active Page
+  const renderActivePage = () => {
+    switch (currentPage) {
+      case 'dashboard':
+        return (
+          <DashboardPage
+            onNavigate={setCurrentPage}
+            result={result}
+            aiAnalysis={aiAnalysis}
+            uploadedFile={uploadedFile}
+            targetCompany={company}
+            targetRole={role}
+            presets={SAMPLE_PRESETS}
+            onSelectPreset={handleSelectPreset}
+          />
+        );
 
-      {/* Hero Section */}
-      <HeroSection onLoadQuickDemo={() => handleSelectPreset(SAMPLE_PRESETS[0])} />
+      case 'ai-copilot':
+        return (
+          <AiCopilotPage
+            onNavigate={setCurrentPage}
+            aiAnalysis={aiAnalysis}
+            uploadedFile={uploadedFile}
+            result={result}
+            targetCompany={company}
+            targetRole={role}
+            jobDescription={jobDescription}
+          />
+        );
 
-      {/* Dedicated Interview Prep Callout Banner */}
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-900 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm border border-indigo-700/40">
-          <div className="flex items-center space-x-3.5">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shrink-0">
-              <MessageSquareCode className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h3 className="text-sm font-bold text-white">
-                  Dedicated AI Interview Preparation Page
-                </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-400/20 text-indigo-200 border border-indigo-400/30">
-                  Phase 7 Ready
-                </span>
-              </div>
-              <p className="text-xs text-indigo-200/80">
-                Practice tailored questions across Python, SQL, ML, DSA, and HR/Behavioral rounds.
-              </p>
-            </div>
-          </div>
+      case 'readiness-roadmap':
+        return (
+          <ReadinessRoadmapPage
+            onNavigate={setCurrentPage}
+            aiAnalysis={aiAnalysis}
+            uploadedFile={uploadedFile}
+            result={result}
+            targetCompany={company}
+            targetRole={role}
+            onUpdateTargetInfo={(newCompany, newRole) => {
+              setCompany(newCompany);
+              setRole(newRole);
+            }}
+          />
+        );
 
-          <button
-            type="button"
-            id="btn-launch-interview-page"
-            onClick={() => setCurrentPage('interview')}
-            className="inline-flex items-center space-x-2 px-4 py-2 text-xs font-bold text-indigo-900 bg-white hover:bg-indigo-50 rounded-xl shadow-xs transition-colors shrink-0"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Open Interview Page</span>
-          </button>
-        </div>
-      </div>
+      case 'learning-progress':
+        return (
+          <LearningProgressPage
+            onNavigate={setCurrentPage}
+            targetCompany={company}
+            targetRole={role}
+          />
+        );
 
-      {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        
-        {/* Form Inputs Grid */}
-        <div ref={formRef} className="space-y-6">
-          
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                Placement Profile & Target Role Configuration
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                Provide your candidate resume and target company specifications
-              </p>
-            </div>
-            
-            {/* Quick Demo Button */}
-            <button
-              id="btn-quick-fill-google"
-              type="button"
-              onClick={() => handleSelectPreset(SAMPLE_PRESETS[0])}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 transition-colors"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>Load Google SDE Preset</span>
-            </button>
-          </div>
+      case 'compare-opportunities':
+        return (
+          <CompareOpportunitiesPage
+            onNavigate={setCurrentPage}
+            aiAnalysis={aiAnalysis}
+            uploadedFile={uploadedFile}
+            result={result}
+            targetCompany={company}
+            targetRole={role}
+            jobDescription={jobDescription}
+            presets={SAMPLE_PRESETS}
+          />
+        );
 
-          {/* Section 1: Resume Upload & Text Extraction */}
-          <ResumeUpload
+      case 'resume-analysis':
+        return (
+          <ResumeAnalysisPage
             uploadedFile={uploadedFile}
             extractedText={extractedText}
             onFileSelect={(file) => {
+              setIsDemoMode(false);
               setUploadedFile(file);
               if (file) setResumeError(null);
             }}
             onExtractedTextChange={handleExtractedTextUpdate}
-            error={resumeError}
+            resumeError={resumeError}
+            aiAnalysis={aiAnalysis}
+            isAiAnalyzing={isAiAnalyzing}
+            aiAnalysisError={aiAnalysisError}
+            onRetryAiAnalysis={() => analyzeResumeWithGemini(extractedText)}
+            onNavigate={setCurrentPage}
           />
+        );
 
-          {/* Section 1.5: AI Resume Analysis (Phase 4 Gemini Integration) */}
-          {(uploadedFile || isAiAnalyzing || aiAnalysis || aiAnalysisError) && (
-            <AiResumeAnalysis
-              analysis={aiAnalysis}
-              isLoading={isAiAnalyzing}
-              error={aiAnalysisError}
-              onRetry={() => analyzeResumeWithGemini(extractedText)}
-              extractedTextLength={extractedText.length}
-            />
-          )}
+      case 'resume-builder':
+        return (
+          <ResumeBuilderPage
+            onNavigate={setCurrentPage}
+            uploadedFile={uploadedFile}
+            extractedText={extractedText}
+            targetCompany={company}
+            targetRole={role}
+          />
+        );
 
-          {/* Section 2: Target Job Details */}
-          <TargetJobSection
+      case 'job-matching':
+        return (
+          <JobMatchingPage
             company={company}
             role={role}
+            jobDescription={jobDescription}
             onCompanyChange={setCompany}
             onRoleChange={setRole}
-          />
-
-          {/* Section 3: Job Description Textarea */}
-          <JobDescriptionSection
-            jobDescription={jobDescription}
             onJobDescriptionChange={(val) => {
               setJobDescription(val);
               if (val.trim().length >= 20) setJdError(null);
             }}
             onLoadSampleJD={handleLoadSampleJD}
-            error={jdError}
-          />
-
-          {/* Section 4: Analyze Action Button & Progress */}
-          <AnalyzeSection
+            jdError={jdError}
             onAnalyze={performJobMatchWithGemini}
             isLoading={isLoading}
             loadingStep={loadingStep}
             loadingMessage={loadingMessage}
-            hasResume={!!uploadedFile && ((extractedText && extractedText.trim().length > 0) || !!uploadedFile.extractedText)}
-            hasJobDescription={!!jobDescription && jobDescription.trim().length >= 20}
-            errorMessage={matchJobError}
-            onRetry={performJobMatchWithGemini}
+            hasResume={
+              !!uploadedFile &&
+              ((extractedText && extractedText.trim().length > 0) ||
+                !!uploadedFile.extractedText)
+            }
+            matchJobError={matchJobError}
+            result={result}
+            onNavigate={setCurrentPage}
+            uploadedFile={uploadedFile}
           />
+        );
 
-        </div>
+      case 'preparation-plan':
+        return (
+          <PreparationPlanPage
+            plan={preparationPlan}
+            targetCompany={company}
+            targetRole={role}
+            onNavigate={setCurrentPage}
+            onSelectPreset={handleSelectPreset}
+            presets={SAMPLE_PRESETS}
+          />
+        );
 
-        {/* Section 5: Results Dashboard */}
-        <div ref={resultsRef} className="pt-4 space-y-8">
-          {result && (
-            <ResultsDashboard
-              result={result}
-              onReAnalyze={handleReAnalyze}
-            />
-          )}
+      case 'interview-prep':
+        return (
+          <InterviewPreparationPage
+            onBackToDashboard={() => setCurrentPage('dashboard')}
+            targetCompany={company}
+            targetRole={role}
+            jobDescription={jobDescription}
+            uploadedFile={uploadedFile}
+            aiAnalysis={aiAnalysis}
+            extractedText={extractedText}
+            onUpdateTargetInfo={(newCompany, newRole, newJd) => {
+              setCompany(newCompany);
+              setRole(newRole);
+              setJobDescription(newJd);
+            }}
+          />
+        );
 
-          {/* Section 6: AI Preparation Plan & Recommendations (Phase 6) */}
-          {preparationPlan && (
-            <AiPreparationPlanSection plan={preparationPlan} />
-          )}
-        </div>
+      case 'voice-interview':
+        return (
+          <VoiceInterviewPage
+            onNavigate={setCurrentPage}
+            targetCompany={company}
+            targetRole={role}
+            candidateName={aiAnalysis?.candidateName || user?.name}
+            aiAnalysis={aiAnalysis}
+            uploadedFile={uploadedFile}
+            jobDescription={jobDescription}
+          />
+        );
 
-      </main>
+      case 'practice-arena':
+        return (
+          <PracticeArenaPage
+            onNavigate={setCurrentPage}
+            result={result}
+            aiAnalysis={aiAnalysis}
+            uploadedFile={uploadedFile}
+            targetCompany={company}
+            targetRole={role}
+          />
+        );
 
-      {/* Footer */}
-      <Footer />
+      case 'profile':
+        return (
+          <ProfilePage
+            aiAnalysis={aiAnalysis}
+            uploadedFile={uploadedFile}
+            result={result}
+            targetCompany={company}
+            targetRole={role}
+            onNavigate={setCurrentPage}
+          />
+        );
 
+      default:
+        return (
+          <DashboardPage
+            onNavigate={setCurrentPage}
+            result={result}
+            aiAnalysis={aiAnalysis}
+            uploadedFile={uploadedFile}
+            targetCompany={company}
+            targetRole={role}
+            presets={SAMPLE_PRESETS}
+            onSelectPreset={handleSelectPreset}
+          />
+        );
+    }
+  };
+
+  return (
+    <div
+      id="placement-assistant-app"
+      className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex transition-colors duration-200"
+    >
+      {/* 1. Left Sidebar Navigation (Desktop + Mobile Drawer) */}
+      <Sidebar
+        currentPage={currentPage}
+        onNavigate={setCurrentPage}
+        isOpenMobile={isMobileNavOpen}
+        onCloseMobile={() => setIsMobileNavOpen(false)}
+        targetCompany={company}
+        targetRole={role}
+        candidateName={aiAnalysis?.candidateName || user?.name}
+        hasResume={!!uploadedFile}
+        matchScore={result?.overallScore}
+      />
+
+      {/* 2. Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        
+        {/* Top Navbar */}
+        <TopNavbar
+          currentPage={currentPage}
+          onOpenMobileNav={() => setIsMobileNavOpen(true)}
+          presets={SAMPLE_PRESETS}
+          onSelectPreset={handleSelectPreset}
+          onReset={handleReset}
+          targetCompany={company}
+          targetRole={role}
+          isDemoPreview={result?.isDemoPreview}
+        />
+
+        {/* Page Content View */}
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          <ErrorBoundary
+            resetKey={currentPage}
+            fallbackTitle="Unable to display this view"
+            fallbackMessage="An unexpected error occurred while rendering this page. You can try reloading the view or navigate to another section."
+          >
+            {renderActivePage()}
+          </ErrorBoundary>
+        </main>
+
+        {/* Footer */}
+        <Footer />
+
+      </div>
     </div>
   );
-
 }
 
 export default function App() {
   return (
     <ThemeProvider>
-      <MainAppContent />
+      <AuthProvider>
+        <MainAppContent />
+      </AuthProvider>
     </ThemeProvider>
   );
 }
-

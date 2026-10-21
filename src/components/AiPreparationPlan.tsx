@@ -691,11 +691,13 @@ export const AiPreparationPlanSection: React.FC<AiPreparationPlanProps> = ({ pla
                     </div>
 
                     <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] space-y-1">
-                      <div className="text-emerald-600 dark:text-emerald-400">
-                        <strong>✓ Do:</strong> {intv.dosAndDonts.do}
+                      <div className="text-emerald-700 dark:text-emerald-300">
+                        <span className="font-bold">Recommended: </span>
+                        <span>{intv.dosAndDonts.do}</span>
                       </div>
-                      <div className="text-rose-600 dark:text-rose-400">
-                        <strong>✗ Don't:</strong> {intv.dosAndDonts.dont}
+                      <div className="text-rose-700 dark:text-rose-300">
+                        <span className="font-bold">Avoid: </span>
+                        <span>{intv.dosAndDonts.dont}</span>
                       </div>
                     </div>
                   </div>

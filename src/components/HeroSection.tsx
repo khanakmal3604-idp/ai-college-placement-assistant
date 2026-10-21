@@ -7,16 +7,16 @@ interface HeroSectionProps {
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ onLoadQuickDemo }) => {
   return (
-    <section id="hero-section" className="relative pt-6 pb-8 md:pt-10 md:pb-12 border-b border-slate-200/80 dark:border-slate-800 bg-gradient-to-b from-indigo-50/50 via-white to-slate-50 dark:from-slate-900/80 dark:via-slate-950 dark:to-slate-950 transition-colors duration-200">
+    <section id="hero-section" className="relative pt-6 pb-8 md:pt-10 md:pb-12 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Top badge */}
         <div className="flex justify-center mb-4">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-medium bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 shadow-xs">
+            <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             <span>Campus Placement Acceleration Engine</span>
             <span className="text-slate-300 dark:text-slate-600">|</span>
-            <span className="text-indigo-900 dark:text-indigo-200 font-semibold">Phase 3 Frontend Prototype</span>
+            <span className="text-blue-900 dark:text-blue-200 font-semibold">Placement Suite PRO</span>
           </div>
         </div>
 

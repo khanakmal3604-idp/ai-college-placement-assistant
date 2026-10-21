@@ -1,3 +1,12 @@
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  avatar?: string;
+  provider: 'google';
+  createdAt: string;
+}
+
 export interface UploadedFileMeta {
   name: string;
   size: number;
@@ -49,6 +58,9 @@ export interface PrepRoadmapItem {
   period: string;
   focus: string;
   milestones: string[];
+  weekNumber?: number;
+  theme?: string;
+  tasks?: string[];
 }
 
 export interface MockInterviewQuestion {
@@ -244,6 +256,258 @@ export interface AiPreparationPlan {
 }
 
 // Phase 7: Interview Question Generator Types
+export type NavigationPage =
+  | 'dashboard'
+  | 'ai-copilot'
+  | 'readiness-roadmap'
+  | 'learning-progress'
+  | 'compare-opportunities'
+  | 'resume-analysis'
+  | 'resume-builder'
+  | 'job-matching'
+  | 'preparation-plan'
+  | 'interview-prep'
+  | 'voice-interview'
+  | 'practice-arena'
+  | 'profile';
+
+export type ResumeTemplateType = 'modern' | 'classic' | 'minimal';
+export type ResumeSpacingType = 'compact' | 'standard' | 'relaxed';
+export type ResumeFontType = 'sans' | 'serif' | 'mono';
+
+export interface ResumeContactInfo {
+  fullName: string;
+  email: string;
+  phone: string;
+  location: string;
+  linkedin?: string;
+  github?: string;
+  portfolio?: string;
+}
+
+export interface ResumeEducation {
+  id: string;
+  institution: string;
+  degree: string;
+  fieldOfStudy?: string;
+  startYear?: string;
+  endYear: string;
+  cgpaOrPercentage?: string;
+  location?: string;
+  highlights?: string[];
+}
+
+export interface ResumeProject {
+  id: string;
+  title: string;
+  technologies: string[];
+  role?: string;
+  liveUrl?: string;
+  githubUrl?: string;
+  bullets: string[];
+}
+
+export interface ResumeExperience {
+  id: string;
+  company: string;
+  role: string;
+  location?: string;
+  startDate?: string;
+  endDate?: string;
+  isCurrent?: boolean;
+  bullets: string[];
+}
+
+export interface ResumeSkillCategory {
+  category: string;
+  skills: string[];
+}
+
+export interface ResumeCertification {
+  id: string;
+  name: string;
+  issuer: string;
+  date?: string;
+  credentialUrl?: string;
+}
+
+export interface ResumeAchievement {
+  id: string;
+  title: string;
+  description?: string;
+  year?: string;
+}
+
+export interface GeneratedResumeData {
+  id: string;
+  title: string;
+  targetRole: string;
+  targetCompany?: string;
+  summary: string;
+  contact: ResumeContactInfo;
+  education: ResumeEducation[];
+  skills: ResumeSkillCategory[];
+  projects: ResumeProject[];
+  experience: ResumeExperience[];
+  certifications: ResumeCertification[];
+  achievements: ResumeAchievement[];
+  atsScoreEstimate?: number;
+  atsFeedback?: string[];
+  lastModified: string;
+  generatedWithAi?: boolean;
+  improvementNotes?: string[];
+}
+
+export interface CopilotActionLink {
+  label: string;
+  page: NavigationPage;
+  description?: string;
+}
+
+export interface CopilotMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+  isPersonalized?: boolean;
+  sourceMode?: 'gemini' | 'context_heuristic' | 'general_advice';
+  suggestedActions?: CopilotActionLink[];
+  suggestedFollowups?: string[];
+}
+
+export interface CopilotStudentContext {
+  candidateName?: string;
+  targetCompany?: string;
+  targetRole?: string;
+  hasResume: boolean;
+  resumeFileName?: string;
+  skills: string[];
+  educationSummary?: string;
+  projectsSummary?: string;
+  experienceSummary?: string;
+  cgpa?: string;
+  overallScore?: number;
+  skillsMatchPercentage?: number;
+  atsReadabilityScore?: number;
+  missingSkills?: string[];
+  strongSkills?: string[];
+  roadmapCompletion?: number;
+  roadmapCompletedCount?: number;
+  nextMilestoneTitle?: string;
+  learningStreak?: number;
+  completedTasksCount?: number;
+  totalTasksCount?: number;
+  opportunityComparisonSummary?: string;
+}
+
+export type LearningTaskCategory =
+  | 'Programming'
+  | 'DSA'
+  | 'Core Technical Skills'
+  | 'Projects'
+  | 'Resume'
+  | 'Interview Practice';
+
+export interface LearningTaskItem {
+  id: string;
+  title: string;
+  category: LearningTaskCategory;
+  isCompleted: boolean;
+  completedAt?: string;
+  dueDate?: string;
+  source: 'roadmap' | 'prep_plan' | 'custom';
+  sourceTitle?: string;
+  actionPage?: NavigationPage;
+  actionLabel?: string;
+}
+
+export interface LearningActivityLogEntry {
+  id: string;
+  taskId: string;
+  taskTitle: string;
+  category: LearningTaskCategory;
+  timestamp: string;
+  localDate: string; // YYYY-MM-DD in user local timezone
+}
+
+export interface LearningProgressState {
+  tasks: LearningTaskItem[];
+  activityHistory: LearningActivityLogEntry[];
+  lastUpdated: string;
+}
+
+export interface OpportunityInput {
+  id: 'A' | 'B';
+  company: string;
+  role: string;
+  jobDescription: string;
+  requiredSkills: string[];
+  eligibleBranches: string; // e.g. "Computer Science, IT", or "All Engineering Branches", or "" (not specified)
+  location: string; // e.g. "Bengaluru (Hybrid)", "Remote", or "" (not specified)
+  experienceRequired: string; // e.g. "0-1 years (Fresher)", "2+ years", or "" (not specified)
+  salary: string; // e.g. "₹12-15 LPA", or "" (not specified)
+  sourceType: 'user_entered' | 'active_match' | 'sample_preset' | 'campus_verified';
+  sourceDetails?: string;
+}
+
+export type PreparationEffortLevel = 'Low' | 'Medium' | 'High';
+export type BranchEligibilityStatus = 'Eligible' | 'Not eligible' | 'Unknown';
+
+export interface OpportunityComparisonMetric {
+  matchedSkills: string[];
+  missingSkills: { name: string; impact: 'High' | 'Medium' | 'Low'; reason?: string }[];
+  transferableSkills: string[];
+  branchEligibility: BranchEligibilityStatus;
+  branchReason: string;
+  preparationEffort: PreparationEffortLevel;
+  effortRationale: string;
+  keyAttentionSkill: string;
+  unknownFields: string[];
+  fitScoreEstimate: number; // percentage 0-100 based on verified skills match
+}
+
+export interface OpportunityComparisonResult {
+  opportunityA: OpportunityInput;
+  opportunityB: OpportunityInput;
+  metricA: OpportunityComparisonMetric;
+  metricB: OpportunityComparisonMetric;
+  recommendationHeadline: string;
+  recommendationAnalysis: string;
+  isBalancedTradeoff: boolean;
+  recommendedOpportunity?: 'A' | 'B';
+  tradeoffs: string[];
+  disclaimer: string;
+  comparedAt: string;
+}
+
+export type MilestoneStatus = 'not_started' | 'in_progress' | 'completed';
+
+export interface MilestoneTask {
+  id: string;
+  label: string;
+  isCompleted: boolean;
+  autoDetected?: boolean;
+}
+
+export interface ReadinessMilestoneItem {
+  id: number;
+  title: string;
+  description: string;
+  status: MilestoneStatus;
+  completionCriteria: string;
+  actionLabel: string;
+  actionPage?: NavigationPage;
+  tasks: MilestoneTask[];
+  category: 'Foundation' | 'Technical' | 'Portfolio & Alignment' | 'Interviews & Launch';
+  roleRelevance?: string;
+}
+
+export interface RoadmapProgressState {
+  milestoneStatuses: Record<number, MilestoneStatus>;
+  taskCompletions: Record<string, boolean>;
+  lastUpdated: string;
+}
+
 export type InterviewQuestionCategory =
   | 'Python'
   | 'SQL'

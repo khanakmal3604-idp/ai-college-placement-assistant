@@ -23,7 +23,7 @@ export const JobDescriptionSection: React.FC<JobDescriptionSectionProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
         <div className="flex items-center space-x-2.5">
-          <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-semibold text-sm">
+          <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/80 flex items-center justify-center text-blue-600 dark:text-blue-400 font-semibold text-sm">
             3
           </div>
           <div>
@@ -44,7 +44,7 @@ export const JobDescriptionSection: React.FC<JobDescriptionSectionProps> = ({
             type="button"
             id="btn-sample-jd-sde"
             onClick={() => onLoadSampleJD('sde')}
-            className="text-xs px-2.5 py-1 rounded-md bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-medium transition-colors border border-indigo-200/70 dark:border-indigo-800/80"
+            className="text-xs px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-medium transition-colors border border-blue-200/70 dark:border-blue-800/80 cursor-pointer"
           >
             Google SDE JD
           </button>
@@ -52,7 +52,7 @@ export const JobDescriptionSection: React.FC<JobDescriptionSectionProps> = ({
             type="button"
             id="btn-sample-jd-da"
             onClick={() => onLoadSampleJD('da')}
-            className="text-xs px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium transition-colors border border-transparent dark:border-slate-700"
+            className="text-xs px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium transition-colors border border-transparent dark:border-slate-700 cursor-pointer"
           >
             Deloitte Analyst JD
           </button>
@@ -60,7 +60,7 @@ export const JobDescriptionSection: React.FC<JobDescriptionSectionProps> = ({
             type="button"
             id="btn-sample-jd-fe"
             onClick={() => onLoadSampleJD('fe')}
-            className="text-xs px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium transition-colors border border-transparent dark:border-slate-700"
+            className="text-xs px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium transition-colors border border-transparent dark:border-slate-700 cursor-pointer"
           >
             Microsoft UI JD
           </button>
@@ -81,7 +81,7 @@ export const JobDescriptionSection: React.FC<JobDescriptionSectionProps> = ({
           className={`w-full p-4 text-sm rounded-xl border bg-slate-50/40 dark:bg-slate-950/50 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none focus:ring-2 transition-all font-mono sm:font-sans resize-y leading-relaxed ${
             error
               ? 'border-rose-300 dark:border-rose-800 focus:ring-rose-200 dark:focus:ring-rose-900/40'
-              : 'border-slate-300 dark:border-slate-700 focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-indigo-100 dark:focus:ring-indigo-900/40'
+              : 'border-slate-300 dark:border-slate-700 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-100 dark:focus:ring-blue-900/40'
           }`}
         />
 

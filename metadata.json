@@ -1,6 +1,6 @@
 {
   "name": "AI College Placement Assistant",
   "description": "Student placement assistant prototype for resume-to-job matching, skill gap analysis, and tailored interview preparation.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
