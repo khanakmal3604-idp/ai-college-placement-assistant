@@ -76,13 +76,24 @@ export const ResumeUpload: React.FC<ResumeUploadProps> = ({
       const file = e.target.files[0];
       handleProcessFile(file);
     }
+    // Always clear input value so selecting the same file again triggers onChange
+    if (e.target) {
+      e.target.value = '';
+    }
   };
 
   const handleProcessFile = async (file: File) => {
-    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-    
-    if (!isPdf) {
-      setExtractionError('Please upload a valid PDF document (.pdf).');
+    const lowerName = file.name.toLowerCase();
+    const isValidFormat =
+      file.type === 'application/pdf' ||
+      file.type.startsWith('text/') ||
+      lowerName.endsWith('.pdf') ||
+      lowerName.endsWith('.cv') ||
+      lowerName.endsWith('.txt') ||
+      lowerName.endsWith('.docx');
+
+    if (!isValidFormat) {
+      setExtractionError('Please upload a valid resume document (.pdf, .cv, or .txt).');
       return;
     }
 
@@ -92,26 +103,28 @@ export const ResumeUpload: React.FC<ResumeUploadProps> = ({
     const fileMeta: UploadedFileMeta = {
       name: file.name,
       size: file.size,
-      type: 'application/pdf',
+      type: file.type || (lowerName.endsWith('.cv') ? 'text/plain' : 'application/pdf'),
       lastModified: file.lastModified,
       previewUrl: URL.createObjectURL(file)
     };
 
     try {
-      // Step 1 & 2: Read uploaded PDF and extract text in-browser
+      // Step 1 & 2: Read uploaded document and extract text
       const extraction = await extractTextFromPdf(file);
-      
+
       // Step 3: Store extracted text and metadata
       fileMeta.extractedText = extraction.text;
       fileMeta.pageCount = extraction.pageCount;
-      
+
       onFileSelect(fileMeta);
       onExtractedTextChange(extraction.text);
       setIsExtracting(false);
       setExtractionError(null);
     } catch (err: any) {
-      console.error('PDF text extraction error:', err);
-      const errorMessage = err?.message || 'Could not extract text from this PDF. Ensure the file contains selectable text and is not corrupted.';
+      console.error('Document text extraction error:', err);
+      const errorMessage =
+        err?.message ||
+        'Could not extract text from this document. Ensure the file contains selectable text and is not corrupted.';
       setExtractionError(errorMessage);
       setIsExtracting(false);
       onFileSelect(fileMeta);
@@ -167,7 +180,7 @@ export const ResumeUpload: React.FC<ResumeUploadProps> = ({
 
   return (
     <div id="resume-upload-section" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs transition-colors duration-200">
-      
+
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-2.5">
@@ -180,7 +193,7 @@ export const ResumeUpload: React.FC<ResumeUploadProps> = ({
               <span className="text-xs font-normal text-rose-500 font-medium">*Required</span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Upload your student resume in PDF format to automatically extract candidate text
+              Upload your student resume in PDF or CV format to automatically extract candidate text
             </p>
           </div>
         </div>
@@ -198,60 +211,68 @@ export const ResumeUpload: React.FC<ResumeUploadProps> = ({
         ref={fileInputRef}
         id="resume-file-input"
         type="file"
-        accept=".pdf,application/pdf"
+        accept=".pdf,.cv,.txt,.docx,application/pdf,text/plain"
         onChange={handleFileInputChange}
         className="hidden"
       />
 
       {/* Upload Box or Selected File Card */}
       {!uploadedFile ? (
-        <div
-          id="resume-dropzone"
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
-          className={`cursor-pointer rounded-xl border-2 border-dashed transition-all duration-200 p-6 sm:p-8 text-center flex flex-col items-center justify-center ${
-            isDragging
-              ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-950/40 scale-[0.99]'
-              : error || extractionError
-              ? 'border-rose-300 dark:border-rose-800 bg-rose-50/30 dark:bg-rose-950/20 hover:bg-rose-50/50'
-              : 'border-slate-300 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 bg-slate-50/50 dark:bg-slate-950/40 hover:bg-blue-50/20 dark:hover:bg-blue-950/20'
-          }`}
-        >
-          <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-950/80 flex items-center justify-center text-blue-600 dark:text-blue-400 mb-3 shadow-inner">
-            <Upload className="w-6 h-6" />
-          </div>
-          <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-            Click to upload or drag & drop your PDF resume
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Supports PDF files up to 10MB (Selectable single-column or multi-column text)
-          </p>
-
-          {/* Quick sample resume buttons for quick testing */}
-          <div className="mt-4 pt-4 border-t border-slate-200/80 dark:border-slate-800 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
-              Or test with sample student resumes:
+        <div className="space-y-4">
+          <div
+            id="resume-dropzone"
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onClick={() => fileInputRef.current?.click()}
+            className={`cursor-pointer rounded-3xl border-2 border-dashed transition-all duration-200 p-8 sm:p-12 text-center flex flex-col items-center justify-center ${
+              isDragging
+                ? 'border-[#4778F5] bg-[#EAF1FF]/60 scale-[0.99]'
+                : error || extractionError
+                ? 'border-rose-300 dark:border-rose-800 bg-rose-50/30 dark:bg-rose-950/20 hover:bg-rose-50/50'
+                : 'border-[#E8EDF5] dark:border-slate-700 hover:border-[#4778F5] bg-[#F5F7FB]/70 dark:bg-slate-950/40 hover:bg-[#EAF1FF]/40'
+            }`}
+          >
+            {/* Center Cloud Upload Graphic */}
+            <div className="w-16 h-16 rounded-3xl bg-[#EAF1FF] text-[#4778F5] flex items-center justify-center mb-4 shadow-sm group-hover:scale-105 transition-transform">
+              <Upload className="w-8 h-8" />
+            </div>
+            <h3 className="text-base font-extrabold text-[#17233B] dark:text-white">
+              Upload Your Resume
+            </h3>
+            <p className="text-xs text-[#718096] dark:text-slate-400 mt-1 max-w-sm">
+              Drag & drop your PDF file here, or <span className="text-[#4778F5] font-bold underline">choose file</span> from your device
             </p>
-            <div className="flex flex-wrap gap-2 justify-center">
+            <div className="mt-4 flex items-center gap-2 text-[10px] text-[#718096] bg-white dark:bg-slate-800 px-3 py-1 rounded-full border border-[#E8EDF5] dark:border-slate-700">
+              <span>PDF, CV, TXT up to 10MB</span>
+              <span>•</span>
+              <span className="text-emerald-600 font-semibold">ATS Compliant Parser</span>
+            </div>
+          </div>
+
+          {/* Explicit Sample Presets: Separated outside the dropzone */}
+          <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <span className="text-slate-500 dark:text-slate-400 font-medium">
+              Don't have your resume ready? Test with sample profiles:
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 id="btn-sample-sde-resume"
                 onClick={() => handleSampleResume('sde')}
-                className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-medium rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 text-slate-700 dark:text-slate-300 shadow-2xs transition-colors cursor-pointer"
+                className="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 text-slate-700 dark:text-slate-300 shadow-2xs transition-colors cursor-pointer"
               >
-                <FileText className="w-3 h-3 text-blue-500 dark:text-blue-400" />
-                <span>CS / SDE Resume</span>
+                <FileText className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
+                <span>CS / SDE Sample</span>
               </button>
               <button
                 type="button"
                 id="btn-sample-da-resume"
                 onClick={() => handleSampleResume('da')}
-                className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-medium rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 text-slate-700 dark:text-slate-300 shadow-2xs transition-colors cursor-pointer"
+                className="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 text-slate-700 dark:text-slate-300 shadow-2xs transition-colors cursor-pointer"
               >
-                <FileText className="w-3 h-3 text-blue-500 dark:text-blue-400" />
-                <span>Data Analyst Resume</span>
+                <FileText className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
+                <span>Data Analyst Sample</span>
               </button>
             </div>
           </div>

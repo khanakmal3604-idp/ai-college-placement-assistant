@@ -2,11 +2,36 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --pm-bg: #F5F7FB;
+  --pm-card: #FFFFFF;
+  --pm-primary: #4778F5;
+  --pm-soft-blue: #EAF1FF;
+  --pm-text: #17233B;
+  --pm-text-muted: #718096;
+  --pm-border: #E8EDF5;
+  --pm-success: #10B981;
+  --pm-success-bg: #E6F9F0;
+}
+
 @layer base {
-  html {
+  html, body {
+    background-color: #F5F7FB;
+    color: #17233B;
     transition: background-color 0.2s ease, color 0.2s ease;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
 }
+
+/* Custom PlaceMentor utility classes */
+.bg-pm-bg { background-color: #F5F7FB; }
+.bg-pm-card { background-color: #FFFFFF; }
+.bg-pm-primary { background-color: #4778F5; }
+.bg-pm-soft-blue { background-color: #EAF1FF; }
+.text-pm-text { color: #17233B; }
+.text-pm-muted { color: #718096; }
+.text-pm-primary { color: #4778F5; }
+.border-pm-border { border-color: #E8EDF5; }
 
 @media print {
   body {
@@ -19,7 +44,7 @@
   }
 
   /* Hide UI elements during print */
-  header, nav, aside, footer, #app-sidebar, #app-navbar, .print\\:hidden, button {
+  header, nav, aside, footer, #app-sidebar, #app-navbar, [class*="print:hidden"], button {
     display: none !important;
   }
 
@@ -44,4 +69,3 @@
     margin: 10mm;
   }
 }
-

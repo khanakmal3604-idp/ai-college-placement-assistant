@@ -3,10 +3,17 @@ import {
   InterviewQuestion,
   CandidateAnswer,
   InterviewSessionReport,
-  AudioPermissionStatus
+  AudioPermissionStatus,
+  ConversationalTurnEvaluation,
+  DoubtSolveResponse,
+  DoubtSessionRecord,
+  ConversationalTurnRequest,
+  ConversationalTurnResponse,
+  PracticeScenario
 } from '../types/voiceInterview';
 
 const STORAGE_KEY_PREFIX = 'placementor_voice_sessions_';
+const DOUBT_STORAGE_KEY_PREFIX = 'placementor_doubt_sessions_';
 
 /**
  * Speech Recognition interface augmentation for Webkit and W3C standard
@@ -506,6 +513,204 @@ export async function submitInterviewEvaluation(
 }
 
 /**
+ * Real-time conversational answer evaluation for Question X of 5 with timeout and cancellation
+ */
+export async function fetchTurnEvaluation(
+  payload: {
+    question: InterviewQuestion;
+    candidateAnswer: string;
+    config: InterviewSetupConfig;
+    questionIndex: number;
+    isFollowUp?: boolean;
+    signal?: AbortSignal;
+  },
+  explicitSignal?: AbortSignal
+): Promise<ConversationalTurnEvaluation> {
+  const activeSignal = explicitSignal || payload.signal;
+  const timeoutController = new AbortController();
+  const timer = setTimeout(() => {
+    timeoutController.abort(new Error('Turn evaluation timed out after 25 seconds.'));
+  }, 25000);
+
+  const onAbort = () => timeoutController.abort(activeSignal?.reason);
+  if (activeSignal) {
+    if (activeSignal.aborted) {
+      clearTimeout(timer);
+      throw new Error('Evaluation cancelled by user.');
+    }
+    activeSignal.addEventListener('abort', onAbort);
+  }
+
+  try {
+    const res = await fetch('/api/voice-interview/evaluate-turn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question: payload.question,
+        candidateAnswer: payload.candidateAnswer,
+        config: payload.config,
+        questionIndex: payload.questionIndex,
+        isFollowUp: payload.isFollowUp
+      }),
+      signal: timeoutController.signal
+    });
+
+    clearTimeout(timer);
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data.success && data.evaluation) {
+        return data.evaluation;
+      }
+    }
+  } catch (err: any) {
+    clearTimeout(timer);
+    if (activeSignal?.aborted) {
+      throw new Error('Evaluation cancelled by user.');
+    }
+    console.warn('[Voice Interview] Turn evaluation request failed, using client fallback:', err?.message || err);
+  } finally {
+    clearTimeout(timer);
+    if (activeSignal) {
+      activeSignal.removeEventListener('abort', onAbort);
+    }
+  }
+
+  // Client-side fallback if server unreachable
+  return getClientFallbackTurnEvaluation(payload.question, payload.candidateAnswer);
+}
+
+/**
+ * Ask a doubt or conversational follow-up to the Voice Doubt Solving Assistant with timeout and cancellation
+ */
+export async function fetchDoubtSolution(
+  payload: {
+    history: { role: 'user' | 'assistant'; content: string }[];
+    userQuery: string;
+    topicContext?: string;
+    signal?: AbortSignal;
+  },
+  explicitSignal?: AbortSignal
+): Promise<DoubtSolveResponse> {
+  const activeSignal = explicitSignal || payload.signal;
+  const timeoutController = new AbortController();
+  const timer = setTimeout(() => {
+    timeoutController.abort(new Error('Doubt solving timed out after 25 seconds.'));
+  }, 25000);
+
+  const onAbort = () => timeoutController.abort(activeSignal?.reason);
+  if (activeSignal) {
+    if (activeSignal.aborted) {
+      clearTimeout(timer);
+      throw new Error('Request was cancelled.');
+    }
+    activeSignal.addEventListener('abort', onAbort);
+  }
+
+  try {
+    const res = await fetch('/api/voice-interview/doubt-solve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        history: payload.history,
+        userQuery: payload.userQuery,
+        topicContext: payload.topicContext
+      }),
+      signal: timeoutController.signal
+    });
+
+    clearTimeout(timer);
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data.success && data.doubtResponse) {
+        return data.doubtResponse;
+      }
+    }
+
+    if (res.status === 429) {
+      throw new Error('Gemini API quota/rate limit reached. Please click Retry in a moment.');
+    } else if (res.status === 503) {
+      throw new Error('AI Coach service is temporarily experiencing high demand. Please click Retry.');
+    }
+
+    const errData = await res.json().catch(() => null);
+    throw new Error(errData?.error || `Server responded with status ${res.status}`);
+  } catch (err: any) {
+    clearTimeout(timer);
+    if (activeSignal?.aborted || err?.name === 'AbortError') {
+      if (timeoutController.signal.aborted && !activeSignal?.aborted) {
+        throw new Error('Assistant response timed out after 25 seconds. Click Retry to try again.');
+      }
+      throw new Error('Request was cancelled.');
+    }
+    console.warn('[Voice Interview] Doubt solution request failed:', err?.message || err);
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    if (activeSignal) {
+      activeSignal.removeEventListener('abort', onAbort);
+    }
+  }
+}
+
+/**
+ * Save Doubt Solving conversation thread
+ */
+export function saveDoubtSession(record: DoubtSessionRecord, userId?: string): void {
+  try {
+    const storageKey = `${DOUBT_STORAGE_KEY_PREFIX}${userId || 'guest'}`;
+    const existing = getDoubtSessions(userId);
+    const updated = [record, ...existing.filter((s) => s.id !== record.id)].slice(0, 20);
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+  } catch (err) {
+    console.error('[Voice Interview] Failed to save doubt session:', err);
+  }
+}
+
+/**
+ * Retrieve saved doubt solving threads
+ */
+export function getDoubtSessions(userId?: string): DoubtSessionRecord[] {
+  try {
+    const storageKey = `${DOUBT_STORAGE_KEY_PREFIX}${userId || 'guest'}`;
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    console.warn('[Voice Interview] Error loading doubt sessions:', err);
+    return [];
+  }
+}
+
+/**
+ * Delete a saved doubt session
+ */
+export function deleteDoubtSession(sessionId: string, userId?: string): void {
+  try {
+    const storageKey = `${DOUBT_STORAGE_KEY_PREFIX}${userId || 'guest'}`;
+    const existing = getDoubtSessions(userId);
+    const filtered = existing.filter((s) => s.id !== sessionId);
+    localStorage.setItem(storageKey, JSON.stringify(filtered));
+  } catch (err) {
+    console.error('[Voice Interview] Error deleting doubt session:', err);
+  }
+}
+
+/**
+ * Clear all doubt sessions
+ */
+export function clearAllDoubtSessions(userId?: string): void {
+  try {
+    const storageKey = `${DOUBT_STORAGE_KEY_PREFIX}${userId || 'guest'}`;
+    localStorage.removeItem(storageKey);
+  } catch (err) {
+    console.error('[Voice Interview] Error clearing doubt sessions:', err);
+  }
+}
+
+/**
  * Save completed interview session to localStorage
  */
 export function saveInterviewSession(
@@ -753,3 +958,311 @@ function generateClientHeuristicReport(
     aiEvaluationUsed: false
   };
 }
+
+function getClientFallbackTurnEvaluation(
+  question: InterviewQuestion,
+  answer: string
+): ConversationalTurnEvaluation {
+  const trimmed = answer?.trim() || '';
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  const wordCount = words.length;
+
+  if (wordCount === 0 || trimmed.includes('[Skipped') || trimmed.includes('[No Answer')) {
+    return {
+      judgment: 'incorrect',
+      conversationalFeedback: "It looks like this question was skipped. Let's make sure you review this key concept.",
+      conciseExplanation: `For "${question.questionText}", a strong response clearly addresses ${question.evaluationCriteria.slice(0, 2).join(' and ')}.`,
+      improvementTip: "Even if you are uncertain, attempt to explain your initial reasoning or fundamental definitions.",
+      score: 15,
+      suggestedFollowUp: null,
+      evaluationSource: 'rule_based_heuristic'
+    };
+  }
+
+  let judgment: 'correct' | 'partially_correct' | 'incorrect' = 'partially_correct';
+  let score = 70;
+  let conversationalFeedback = "Good start! You covered key parts of the concept.";
+  let improvementTip = "Structure your answer with an opening summary followed by 2 specific supporting points.";
+
+  if (wordCount >= 45) {
+    judgment = 'correct';
+    score = 85;
+    conversationalFeedback = "Nice! That's correct. You explained the main concept thoroughly with good technical context.";
+    improvementTip = "To make it even stronger, mention real-world scalability or performance tradeoffs.";
+  } else if (wordCount >= 18) {
+    judgment = 'partially_correct';
+    score = 70;
+    conversationalFeedback = "You're on the right track! You touched upon the core idea, though you can expand with a concrete example.";
+    improvementTip = "Provide a step-by-step example or mention how this operates under the hood.";
+  } else {
+    judgment = 'partially_correct';
+    score = 50;
+    conversationalFeedback = "A bit concise! In placement rounds, aim to provide more context and depth.";
+    improvementTip = "Aim for at least 3-4 sentences explaining the what, why, and how.";
+  }
+
+  return {
+    judgment,
+    conversationalFeedback,
+    conciseExplanation: `The ideal response to "${question.questionText}" highlights: ${question.evaluationCriteria.join(', ')}.`,
+    improvementTip,
+    score,
+    suggestedFollowUp: null,
+    evaluationSource: 'rule_based_heuristic'
+  };
+}
+
+function getClientFallbackDoubtResponse(
+  userQuery: string,
+  topicContext?: string
+): DoubtSolveResponse {
+  const query = userQuery.toLowerCase();
+
+  if (query.includes('decorator')) {
+    return {
+      textResponse: `### Python Decorators Explained Simply
+A **decorator** is a function that takes another function as an argument, extends its behavior without modifying the original code, and returns a callable.
+
+\`\`\`python
+def my_decorator(func):
+    def wrapper(*args, **kwargs):
+        print("Before function execution...")
+        result = func(*args, **kwargs)
+        print("After function execution...")
+        return result
+    return wrapper
+
+@my_decorator
+def greet(name):
+    print(f"Hello, {name}!")
+
+greet("Alex")
+\`\`\`
+
+#### Why is this used in production?
+- **Logging & Metrics:** Track function execution times and error rates.
+- **Authentication:** Verify JWT tokens or permissions before executing API endpoints (e.g. in Flask/FastAPI).
+- **Caching/Memoization:** Cache expensive database or compute calls (\`@lru_cache\`).`,
+      spokenSummary: "A decorator in Python is a wrapper around a function that adds extra behavior—like timing or logging—without changing the original code.",
+      codeSnippet: `@decorator\ndef function():\n    pass`,
+      analogy: "Like gift wrapping a present without changing what is inside.",
+      suggestedFollowUps: [
+        'Can you explain it more simply?',
+        'What is functools.wraps and why is it needed?',
+        'Ask me a practice question on decorators',
+        'Show me a real-world caching decorator'
+      ],
+      source: 'fallback_tutor'
+    };
+  }
+
+  return {
+    textResponse: `### Placement Coach Advice: "${userQuery}"
+
+When addressing ${topicContext || 'technical concepts'} in placement interviews:
+1. **Define clearly:** Start with a 1-sentence definition without unnecessary jargon.
+2. **Explain the mechanism:** Describe what happens step-by-step under the hood.
+3. **Discuss tradeoffs:** Compare time vs space, latency vs memory, or cost.
+4. **Relate to production:** Share how real systems (e.g., Google, Amazon) leverage this pattern.
+
+Feel free to ask for analogies, code snippets, or a quick check question!`,
+    spokenSummary: `Great question regarding ${userQuery.slice(0, 35)}. The key is to define it cleanly, explain how it works under the hood, and highlight performance tradeoffs.`,
+    suggestedFollowUps: [
+      'Explain this in simple terms',
+      'Give me a concrete code example',
+      'Ask me an interview question on this topic',
+      'What are common interview traps for this?'
+    ],
+    source: 'fallback_tutor'
+  };
+}
+
+/**
+ * Text cleaner for browser speech synthesis
+ * Strips markdown symbols, asterisks, hashtags, bullet points, brackets, and raw URLs.
+ */
+export function cleanTextForSpeech(raw: string): string {
+  if (!raw) return '';
+  return raw
+    .replace(/```[\s\S]*?```/g, 'as shown in the code reference.')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/(\*\*|__)(.*?)\1/g, '$2')
+    .replace(/(\*|_)(.*?)\1/g, '$2')
+    .replace(/^#+\s+/gm, '')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*\d+\.\s+/gm, '')
+    .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/[{}[\]()]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Real-world Professional Communication Roleplay Scenarios
+ */
+export const PRACTICE_SCENARIOS: PracticeScenario[] = [
+  {
+    id: 'self-introduction',
+    title: 'Professional Self-Introduction',
+    subtitle: 'The 90-Second "Tell Me About Yourself" Pitch',
+    personaName: 'Sarah Jenkins',
+    personaRole: 'Senior Technical Recruiter',
+    description: 'Master your opening elevator pitch. Connect your academics, projects, and career passion into a compelling placement narrative.',
+    learningObjectives: [
+      'Structure: Past academic origin -> Present projects/skills -> Future target at company',
+      'Keep pacing steady and confident within 60 to 90 seconds',
+      'Avoid reciting your resume line-by-line; highlight what makes you unique'
+    ],
+    suggestedOpeningPrompt: "Hi there! Thanks for taking the time to speak with me today. To get started, could you walk me through your background and what you've been working on recently?",
+    recommendedDurationMinutes: 5
+  },
+  {
+    id: 'recruiter-screening',
+    title: 'Recruiter Pre-Screening Call',
+    subtitle: 'First-Round Phone Screening Simulation',
+    personaName: 'David Chen',
+    personaRole: 'Talent Acquisition Partner',
+    description: 'Practice answering common first-round HR filter questions: graduation timeline, relocation readiness, expected tech stack fit, and work authorization.',
+    learningObjectives: [
+      'Demonstrate enthusiasm, cultural alignment, and corporate professionalism',
+      'Answer logistical and salary/stipend questions tactfully and transparently',
+      'Ask 1 sharp question back to the recruiter at the conclusion of the call'
+    ],
+    suggestedOpeningPrompt: "Hello! We reviewed your profile for our upcoming graduate intake and were impressed with your application. Tell me, what caught your attention about our engineering culture?",
+    recommendedDurationMinutes: 6
+  },
+  {
+    id: 'project-explanation',
+    title: 'Explaining a Project to Non-Tech Stakeholders',
+    subtitle: 'Simplifying Technical Architecture & Impact',
+    personaName: 'Elena Rostova',
+    personaRole: 'Associate Product Manager',
+    description: 'In campus placement interviews, recruiters frequently evaluate whether you can articulate complex engineering without hiding behind jargon.',
+    learningObjectives: [
+      'Define the core customer pain point before detailing the architecture',
+      'Use relatable everyday analogies to explain databases, APIs, or caching',
+      'Conclude with quantifiable outcomes (e.g. latency, user engagement)'
+    ],
+    suggestedOpeningPrompt: "I see your featured full-stack project on your resume. Could you explain the core problem it solves as if I were a client without an engineering background?",
+    recommendedDurationMinutes: 7
+  },
+  {
+    id: 'salary-negotiation',
+    title: 'Placement Offer & Query Discussion',
+    subtitle: 'Professional Inquiry, Stipends & Role Fit',
+    personaName: 'Marcus Vance',
+    personaRole: 'University Relations Lead',
+    description: 'Learn how to professionally ask about internship stipends, joining dates, training tracks, bond periods, and performance review cycles.',
+    learningObjectives: [
+      'Express genuine gratitude while asking clear, respectful clarifying questions',
+      'Frame compensation or policy inquiries around long-term value delivery',
+      'Maintain poise and avoid sounding entitled or confrontational'
+    ],
+    suggestedOpeningPrompt: "Congratulations on clearing all rounds! We'd love to discuss our offer package, joining timeline, and team placement. What initial questions do you have for us?",
+    recommendedDurationMinutes: 5
+  },
+  {
+    id: 'group-discussion',
+    title: 'Group Discussion & Team Standup',
+    subtitle: 'Collaborative Problem Solving & Opinion Pitching',
+    personaName: 'Aarav Patel',
+    personaRole: 'Senior Software Engineer & Team Lead',
+    description: 'Practice taking an active stance in an engineering architectural debate or campus group discussion without interrupting aggressively.',
+    learningObjectives: [
+      'Build respectfully on others’ points ("I agree with your point on reliability, and building on that...")',
+      'Propose trade-off matrices instead of dogmatic opinions',
+      'Keep your contributions concise, actionable, and collaborative'
+    ],
+    suggestedOpeningPrompt: "Our team is debating whether to stick with a monolithic architecture or transition our new service to serverless functions. What are your thoughts on this trade-off?",
+    recommendedDurationMinutes: 6
+  }
+];
+
+/**
+ * Real-time Conversational Turn API Caller
+ */
+export async function fetchConversationalTurn(
+  payload: ConversationalTurnRequest
+): Promise<ConversationalTurnResponse> {
+  try {
+    const res = await fetch('/api/voice-interview/conversational-turn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data.success) {
+        return {
+          spokenReply: data.spokenReply,
+          displayMarkdown: data.displayMarkdown,
+          emotionalTone: data.emotionalTone,
+          suggestedPrompts: data.suggestedPrompts || [],
+          turnMetrics: data.turnMetrics,
+          sessionProgress: data.sessionProgress,
+          source: data.source || 'gemini_ai'
+        };
+      }
+    }
+  } catch (err) {
+    console.warn('[Voice Interview Service] Server conversational turn call failed, using client fallback:', err);
+  }
+
+  // Client-side fallback if server fails
+  const candidate = payload.config?.candidateName || 'there';
+  const turnsCount = (payload.conversationHistory?.length || 0) + 1;
+  const isInterrupted = payload.interruptedPreviousTurn;
+
+  if (payload.conversationMode === 'mock-interview') {
+    const spokenReply = isInterrupted
+      ? `Go right ahead, ${candidate}, I am listening!`
+      : turnsCount <= 1
+      ? `Hello ${candidate}, welcome to your interview. Let us start naturally: could you walk me through your engineering background and your core technical strengths?`
+      : `That is a very thoughtful explanation. You highlighted the key principles. Now, how would you design this to handle unexpected scale or system bottlenecks?`;
+
+    return {
+      spokenReply,
+      displayMarkdown: `**Interviewer**: ${spokenReply}`,
+      emotionalTone: 'encouraging',
+      suggestedPrompts: ['Can you give me a hint?', 'Let me walk through an example', 'Next question please'],
+      turnMetrics: {
+        relevanceScore: 80,
+        clarityScore: 78,
+        confidenceLevel: 'Moderate',
+        keyStrengths: ['Articulated core engineering concepts directly'],
+        improvementTip: 'Highlight concrete metrics and trade-offs in your answers.'
+      },
+      sessionProgress: {
+        turnsCount,
+        estimatedQuestionsCovered: Math.min(5, Math.ceil(turnsCount / 2)),
+        readyForReport: turnsCount >= 6
+      },
+      source: 'fallback_assistant'
+    };
+  }
+
+  return {
+    spokenReply: isInterrupted
+      ? `Go right ahead, I am listening!`
+      : `That is a great point. Connecting theoretical concepts to real-world software systems is key in placements. Would you like to see a quick code example?`,
+    displayMarkdown: `### PlaceMentor Coach\n\nThat is a great point! Connecting theoretical concepts to real-world software systems is key in placements.\n\n- **Tip**: State the main principle first, followed by concrete performance trade-offs.`,
+    emotionalTone: 'explanatory',
+    suggestedPrompts: ['Show me a code snippet', 'Explain it more simply', 'Ask me a practice question'],
+    turnMetrics: {
+      relevanceScore: 85,
+      clarityScore: 82,
+      confidenceLevel: 'High',
+      keyStrengths: ['Good curiosity and relevant inquiry'],
+      improvementTip: 'Connecting theory to memory and caching makes a strong impression.'
+    },
+    sessionProgress: {
+      turnsCount,
+      estimatedQuestionsCovered: 1,
+      readyForReport: false
+    },
+    source: 'fallback_assistant'
+  };
+}
+

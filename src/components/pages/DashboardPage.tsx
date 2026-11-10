@@ -1,28 +1,29 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   FileText,
   Target,
   Compass,
-  Milestone,
-  GitCompare,
-  MessageSquareCode,
   ArrowRight,
   CheckCircle2,
-  AlertCircle,
   Building2,
-  TrendingUp,
   Award,
   Clock,
-  ShieldCheck,
-  Code2,
-  UploadCloud,
-  AlertTriangle,
+  Terminal,
+  Mic,
+  CalendarCheck,
   ChevronRight,
-  Info,
   Bot,
   Sparkles,
-  Terminal,
-  Mic
+  BookOpen,
+  Code2,
+  Briefcase,
+  Check,
+  Zap,
+  TrendingUp,
+  Activity,
+  Layers,
+  ChevronLeft,
+  AlertCircle
 } from 'lucide-react';
 import {
   NavigationPage,
@@ -32,6 +33,19 @@ import {
   SampleProfilePreset
 } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import { HeroPlacementIllustration } from '../illustrations/EdTechIllustrations';
+import {
+  DsaThumbnail,
+  AptitudeThumbnail,
+  MachineLearningThumbnail,
+  InterviewMasteryThumbnail,
+  RobotAssistantAvatar
+} from '../illustrations/CourseThumbnails';
+import { MetricCard } from '../common/MetricCard';
+import { WeeklyActivityChart } from '../common/WeeklyActivityChart';
+import { CompanyLogo } from '../common/CompanyLogo';
+import { COMPANIES_DATA } from '../../data/companyHubData';
+import { PracticeService } from '../../services/practiceService';
 
 interface DashboardPageProps {
   onNavigate: (page: NavigationPage) => void;
@@ -56,729 +70,597 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 }) => {
   const { user, isDemoMode, setIsDemoMode } = useAuth();
 
-  const candidateName = isDemoMode
-    ? aiAnalysis?.candidateName || 'Sample Candidate'
-    : user?.name || aiAnalysis?.candidateName || 'Student Candidate';
+  const isSampleResume =
+    uploadedFile?.name === 'Sample_SDE_Resume.pdf' ||
+    uploadedFile?.name === 'Sample_DA_Resume.pdf' ||
+    uploadedFile?.name === 'Sample_FE_Resume.pdf';
+
+  // Strictly prioritize actual logged-in user's profile information
+  const candidateName =
+    user?.name ||
+    (uploadedFile && !isSampleResume
+      ? aiAnalysis?.candidateName || uploadedFile.name.replace(/\.[^/.]+$/, '')
+      : isDemoMode
+      ? aiAnalysis?.candidateName || 'Sample Student'
+      : 'Candidate');
 
   const company = targetCompany || result?.targetCompany || '';
   const role = targetRole || result?.targetRole || '';
-  
+
   const hasResume = !!uploadedFile || (isDemoMode && !!aiAnalysis);
   const hasAnalysis = result !== null;
-  const overallScore = result?.overallScore ?? 0;
-  const skillsMatch = result?.skillsMatchPercentage ?? 0;
-  const atsScore = result?.atsReadabilityScore ?? 0;
-  const matchStatus = result?.matchStatus || 'Pending Analysis';
+
+  // Real data scores (or null when unanalyzed)
+  const overallScore = hasAnalysis ? result.overallScore : null;
+  const skillsMatch = hasAnalysis ? result.skillsMatchPercentage : null;
+  const atsScore = hasAnalysis ? result.atsReadabilityScore : null;
+  const matchStatus = result?.matchStatus || null;
   const missingSkills = result?.missingSkills || [];
   const strongSkills = result?.strongSkills || [];
 
-  // Determine Recommended Next Action
-  let nextAction = {
-    stepNumber: '1',
-    title: 'Upload Your Placement Resume',
-    description: 'Upload your student resume in PDF format to extract candidate technical skills, education, and coursework.',
-    cta: 'Upload Resume',
-    targetPage: 'resume-analysis' as NavigationPage
-  };
+  // Real practice stats from user attempts
+  const practiceStats = useMemo(() => {
+    try {
+      const stats = PracticeService.calculateStats();
+      return {
+        totalAttempted: stats.totalAttempted,
+        overallAccuracy: stats.overallAccuracy,
+        totalCorrect: stats.totalCorrect
+      };
+    } catch {
+      return { totalAttempted: 0, overallAccuracy: 0, totalCorrect: 0 };
+    }
+  }, []);
 
-  if (hasResume && !hasAnalysis) {
-    nextAction = {
-      stepNumber: '2',
-      title: 'Run Job Matching Analysis',
-      description: 'Enter your target company and job description to evaluate semantic alignment and identify skill gaps.',
-      cta: 'Match with Job Description',
-      targetPage: 'job-matching' as NavigationPage
-    };
-  } else if (hasResume && hasAnalysis) {
-    nextAction = {
-      stepNumber: '3',
-      title: 'Start 30-Day Preparation Plan',
-      description: `Follow your customized 4-week roadmap to bridge ${missingSkills.length} identified skill gaps for ${role || 'your target role'}.`,
-      cta: 'Open 30-Day Plan',
-      targetPage: 'preparation-plan' as NavigationPage
-    };
-  }
+  // Real stored practice activity
+  const recentAttempts = useMemo(() => {
+    try {
+      const attempts = PracticeService.getAttempts();
+      if (attempts.length > 0) return attempts.slice(-3).reverse();
+    } catch {}
+    return [];
+  }, []);
+
+  // Real companies from COMPANIES_DATA (TCS, Infosys, Amazon, Microsoft, Google, etc.)
+  const recommendedCompanies = useMemo(() => {
+    const featuredSlugs = ['google', 'microsoft', 'amazon', 'tcs'];
+    const list = COMPANIES_DATA.filter((c) => featuredSlugs.includes(c.slug));
+    return list.length >= 4 ? list.slice(0, 4) : COMPANIES_DATA.slice(0, 4);
+  }, []);
+
+  // Continue Learning Cards (DSA, Aptitude, ML Basics, Interview Mastery)
+  const continueLearningModules = [
+    {
+      id: 'dsa',
+      title: 'Data Structures & Algorithms',
+      level: 'Beginner to Advanced',
+      duration: 'Curated Problems',
+      questions: '100+ Questions',
+      thumbnail: DsaThumbnail,
+      route: 'practice-arena' as NavigationPage
+    },
+    {
+      id: 'aptitude',
+      title: 'Aptitude Preparation for Placements',
+      level: 'Campus Pattern',
+      duration: 'Speed & Accuracy',
+      questions: 'Quantitative & Logical',
+      thumbnail: AptitudeThumbnail,
+      route: 'practice-arena' as NavigationPage
+    },
+    {
+      id: 'ml',
+      title: 'Machine Learning & Full Stack Projects',
+      level: 'Intermediate',
+      duration: '10-Phase Blueprint',
+      questions: 'Project Architecture',
+      thumbnail: MachineLearningThumbnail,
+      route: 'project-builder' as NavigationPage
+    },
+    {
+      id: 'interview',
+      title: 'Voice AI Spoken Mock Interview',
+      level: 'Real-Time Coach',
+      duration: '5-Question Session',
+      questions: 'Voice Mock Simulator',
+      thumbnail: InterviewMasteryThumbnail,
+      route: 'voice-interview' as NavigationPage
+    }
+  ];
 
   return (
-    <div id="dashboard-page" className="space-y-6">
+    <div id="dashboard-page" className="space-y-8 select-none">
       
-      {/* 1. Candidate Welcome Header Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                PlaceMentor AI PRO
-              </span>
-              {isDemoMode ? (
-                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                  <span>Sample Track Mode (Opt-in)</span>
-                </span>
-              ) : (
-                <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>Authenticated Session</span>
+      {/* =========================================================================
+          HERO BANNER — High-Contrast Deep Navy to Ocean Blue Gradient
+          Solid, readable white headings, white description text, clear action buttons,
+          and crisp vector placement illustration on the right.
+          ========================================================================= */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0F1D38] via-[#142C54] to-[#1E4280] border border-[#1E3A6E] p-6 sm:p-8 lg:p-10 shadow-lg text-white">
+        {/* Subtle decorative mesh overlay */}
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(71,120,245,0.25),transparent_60%)] pointer-events-none" />
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+          
+          {/* Left Text Column: Strong, crisp white contrast */}
+          <div className="lg:col-span-7 space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-blue-200 text-xs font-semibold">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Campus Recruitment Track Active</span>
+              {isDemoMode && (
+                <span className="ml-1 px-1.5 py-0.2 rounded text-[10px] bg-amber-400/20 text-amber-200 border border-amber-300/30">
+                  Demo
                 </span>
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Welcome, {candidateName}
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
+              Welcome back, {candidateName}! 👋
             </h1>
 
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl">
+            <p className="text-xs sm:text-sm text-slate-200 font-normal max-w-xl leading-relaxed">
               {hasAnalysis ? (
                 <>
-                  Placement readiness review for <strong className="text-slate-800 dark:text-slate-200">{role || 'Target Role'}</strong> at <strong className="text-slate-800 dark:text-slate-200">{company || 'Target Company'}</strong>. Review semantic alignment, address critical skill gaps, and execute your preparation sprint.
+                  Target track: <span className="font-bold text-white">{role || 'Target Role'}</span> at <span className="font-bold text-white">{company || 'Target Company'}</span>. Continue your 30-day sprint, practice algorithmic problems, or test delivery with your AI voice mentor.
                 </>
               ) : hasResume ? (
                 <>
-                  Your resume text is parsed and ready. Proceed to <strong className="text-slate-800 dark:text-slate-200">Job Matching</strong> to benchmark against your target company's job description.
+                  Your resume has been parsed. Connect your target company job description in <button type="button" onClick={() => onNavigate('job-matching')} className="font-bold text-blue-300 hover:text-white underline cursor-pointer">Job Matching</button> to unlock real-time semantic gap analysis.
                 </>
               ) : (
                 <>
-                  Begin by uploading your resume in PDF format to extract technical proficiencies, or test the platform using sample tracks below.
+                  Let's accelerate your placement preparation. Benchmark your profile against top tech recruiters, master campus coding questions, and practice realistic mock interviews.
                 </>
               )}
             </p>
+
+            {/* CTAs: High contrast & prominent */}
+            <div className="pt-2 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => onNavigate(hasResume ? (hasAnalysis ? 'preparation-plan' : 'job-matching') : 'resume-analysis')}
+                className="px-6 py-3 rounded-xl bg-[#4778F5] hover:bg-[#3865db] text-white font-bold text-xs shadow-md shadow-blue-950/40 transition-all flex items-center gap-2 cursor-pointer"
+              >
+                <span>{hasResume ? (hasAnalysis ? 'Open 30-Day Plan' : 'Run Job Matching') : 'Upload Resume PDF'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('practice-arena')}
+                className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 font-bold text-xs transition-all flex items-center gap-2 cursor-pointer backdrop-blur-md"
+              >
+                <Terminal className="w-4 h-4 text-emerald-300" />
+                <span>Practice Arena</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('company-hub')}
+                className="px-4 py-3 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <Building2 className="w-4 h-4 text-blue-300" />
+                <span>Company Hub</span>
+              </button>
+            </div>
           </div>
 
-          {/* Target Role & Quick Action Box */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 min-w-[240px] shrink-0 space-y-2">
-            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                Target Alignment
-              </span>
-              {hasAnalysis && (
-                <span className="font-mono font-bold text-blue-700 dark:text-blue-300 text-[10px]">
-                  {overallScore}% Match
-                </span>
-              )}
+          {/* Right Hero Illustration */}
+          <div className="lg:col-span-5 flex justify-center">
+            <div className="w-full max-w-md p-2 rounded-2xl bg-white/5 backdrop-blur-xs border border-white/10">
+              <HeroPlacementIllustration className="w-full h-auto max-h-60 object-contain mx-auto" />
             </div>
-
-            <div>
-              <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                {company || (hasAnalysis ? result?.targetCompany : 'No Company Selected')}
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                {role || (hasAnalysis ? result?.targetRole : 'Configure in Job Matching')}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('job-matching')}
-              className="w-full mt-1 py-1.5 px-3 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
-            >
-              <span>{hasAnalysis ? 'Update Target Job' : 'Configure Target Job'}</span>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            </button>
           </div>
+
         </div>
-      </div>
+      </section>
 
-      {/* 2. Recommended Next Action Banner */}
-      <div className="p-5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-start space-x-3.5">
-          <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
-            {nextAction.stepNumber}
-          </div>
-          <div>
-            <div className="flex items-center space-x-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300">
-                Recommended Next Action
-              </span>
-            </div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
-              {nextAction.title}
-            </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 max-w-xl">
-              {nextAction.description}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onNavigate(nextAction.targetPage)}
-          className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs flex items-center space-x-2 shrink-0 cursor-pointer transition-colors"
-        >
-          <span>{nextAction.cta}</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* 3. Primary Metrics & Status Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* =========================================================================
+          STATISTICS CARDS ROW — 4 High-Precision Visual Cards
+          Connected to actual application state. Shows clean call-to-action if unanalyzed.
+          ========================================================================= */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
-        {/* Metric 1: Resume Status */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Resume Status
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-              <FileText className="w-3.5 h-3.5" />
-            </div>
-          </div>
-
-          <div className="my-3">
-            <p className="text-xs font-bold text-slate-900 dark:text-white truncate font-mono">
-              {uploadedFile?.name || (isDemoMode ? 'Sample_Resume.pdf' : 'No Resume Uploaded')}
-            </p>
-            <p className={`text-[11px] font-medium flex items-center gap-1 mt-1 ${
-              hasResume
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-amber-600 dark:text-amber-400'
-            }`}>
-              {hasResume ? (
-                <>
-                  <CheckCircle2 className="w-3 h-3 shrink-0" /> Text Extracted & Ready
-                </>
-              ) : (
-                <>
-                  <AlertCircle className="w-3 h-3 shrink-0" /> Awaiting PDF Upload
-                </>
-              )}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('resume-analysis')}
-            className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+        {/* Metric 1: Placement Readiness */}
+        {overallScore !== null ? (
+          <MetricCard
+            label="Placement Readiness"
+            value={`${overallScore}%`}
+            trend={{ value: `${matchStatus || 'Evaluated'}`, isPositive: overallScore >= 65 }}
+            subtext={company ? `Target: ${company}` : 'Across all rounds'}
+            progress={overallScore}
+            icon={Target}
+            color="emerald"
+            variant="circular"
+            onClick={() => onNavigate('readiness-roadmap')}
+          />
+        ) : (
+          <div
+            onClick={() => onNavigate('job-matching')}
+            className="p-5 rounded-3xl bg-[#FFFFFF] dark:bg-slate-900 border border-[#E8EDF5] dark:border-slate-800 shadow-sm hover:border-[#4778F5]/40 transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
-            <span>{hasResume ? 'View Extracted Skills' : 'Upload Resume Now'}</span>
-            <ArrowRight className="w-3 h-3" />
-          </button>
-        </div>
-
-        {/* Metric 2: Semantic Match Score */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Semantic Match
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-              <TrendingUp className="w-3.5 h-3.5" />
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-[11px] font-bold text-[#718096] uppercase tracking-wider">
+                  Placement Readiness
+                </p>
+                <p className="text-xl font-bold text-[#17233B] dark:text-white mt-1">
+                  Pending Match
+                </p>
+              </div>
+              <div className="w-10 h-10 rounded-2xl bg-[#EAF1FF] text-[#4778F5] flex items-center justify-center">
+                <Target className="w-5 h-5" />
+              </div>
+            </div>
+            <p className="text-xs text-[#718096]">
+              Benchmark against a target role to calculate readiness.
+            </p>
+            <div className="flex items-center text-xs font-bold text-[#4778F5]">
+              <span>Run Job Match →</span>
             </div>
           </div>
+        )}
 
-          <div className="my-3 flex items-baseline space-x-2">
-            <span className="text-3xl font-extrabold text-slate-900 dark:text-white font-mono">
-              {hasAnalysis ? `${overallScore}%` : '--'}
-            </span>
-            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
-              hasAnalysis
-                ? 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800'
-                : 'text-slate-500 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
-            }`}>
-              {matchStatus}
-            </span>
-          </div>
-
-          <p className="text-[10px] text-slate-400 dark:text-slate-500">
-            {hasAnalysis ? 'AI contextual skill alignment' : 'Run job match to calculate'}
-          </p>
-        </div>
-
-        {/* Metric 3: Skills Match Coverage */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Skills Coverage
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <CheckCircle2 className="w-3.5 h-3.5" />
+        {/* Metric 2: Resume ATS Score */}
+        {atsScore !== null ? (
+          <MetricCard
+            label="Resume ATS Score"
+            value={`${atsScore}/100`}
+            subtext="Keyword density & format audit"
+            trend={{ value: atsScore >= 80 ? '✓ High Screener Pass' : 'Needs Optimization', isPositive: atsScore >= 75 }}
+            progress={atsScore}
+            icon={FileText}
+            color="amber"
+            onClick={() => onNavigate('resume-analysis')}
+          />
+        ) : hasResume ? (
+          <div
+            onClick={() => onNavigate('resume-analysis')}
+            className="p-5 rounded-3xl bg-[#FFFFFF] dark:bg-slate-900 border border-[#E8EDF5] dark:border-slate-800 shadow-sm hover:border-[#4778F5]/40 transition-all cursor-pointer flex flex-col justify-between space-y-3"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-[11px] font-bold text-[#718096] uppercase tracking-wider">
+                  Resume ATS Score
+                </p>
+                <p className="text-xl font-bold text-emerald-600 mt-1">
+                  Parsed & Verified
+                </p>
+              </div>
+              <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <FileText className="w-5 h-5" />
+              </div>
+            </div>
+            <p className="text-xs text-[#718096]">
+              {uploadedFile?.name || 'Resume loaded'}. Complete job match to score.
+            </p>
+            <div className="flex items-center text-xs font-bold text-[#4778F5]">
+              <span>Audit Score →</span>
             </div>
           </div>
-
-          <div className="my-3 flex items-baseline space-x-2">
-            <span className="text-3xl font-extrabold text-slate-900 dark:text-white font-mono">
-              {hasAnalysis ? `${skillsMatch}%` : '--'}
-            </span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              {hasAnalysis ? `${strongSkills.length} Verified` : 'Pending Match'}
-            </span>
-          </div>
-
-          <p className="text-[10px] text-slate-400 dark:text-slate-500">
-            {hasAnalysis ? `${missingSkills.length} missing skills identified` : 'Awaiting job description'}
-          </p>
-        </div>
-
-        {/* Metric 4: ATS Structure Readability */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              ATS Readability
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center justify-center">
-              <Award className="w-3.5 h-3.5" />
+        ) : (
+          <div
+            onClick={() => onNavigate('resume-analysis')}
+            className="p-5 rounded-3xl bg-[#FFFFFF] dark:bg-slate-900 border border-[#E8EDF5] dark:border-slate-800 shadow-sm hover:border-[#4778F5]/40 transition-all cursor-pointer flex flex-col justify-between space-y-3"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-[11px] font-bold text-[#718096] uppercase tracking-wider">
+                  Resume ATS Score
+                </p>
+                <p className="text-xl font-bold text-[#17233B] dark:text-white mt-1">
+                  Not Uploaded
+                </p>
+              </div>
+              <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <FileText className="w-5 h-5" />
+              </div>
+            </div>
+            <p className="text-xs text-[#718096]">
+              Upload your student resume in PDF to extract ATS hygiene score.
+            </p>
+            <div className="flex items-center text-xs font-bold text-[#4778F5]">
+              <span>Upload PDF →</span>
             </div>
           </div>
+        )}
 
-          <div className="my-3 flex items-baseline space-x-2">
-            <span className="text-3xl font-extrabold text-slate-900 dark:text-white font-mono">
-              {hasAnalysis ? atsScore : '--'}
-              {hasAnalysis && <span className="text-sm font-normal text-slate-400">/100</span>}
-            </span>
-            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
-              hasAnalysis
-                ? 'text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
-                : 'text-slate-400 bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'
-            }`}>
-              {hasAnalysis ? 'Format Audited' : 'Not Tested'}
-            </span>
+        {/* Metric 3: Skill Match */}
+        {skillsMatch !== null ? (
+          <MetricCard
+            label="Skill Match"
+            value={`${skillsMatch}%`}
+            trend={{ value: `${strongSkills.length} Verified · ${missingSkills.length} Gaps`, isPositive: skillsMatch >= 70 }}
+            subtext={role ? `Matched for ${role}` : 'Required competencies'}
+            progress={skillsMatch}
+            icon={CheckCircle2}
+            color="emerald"
+            onClick={() => onNavigate('job-matching')}
+          />
+        ) : (
+          <div
+            onClick={() => onNavigate('job-matching')}
+            className="p-5 rounded-3xl bg-[#FFFFFF] dark:bg-slate-900 border border-[#E8EDF5] dark:border-slate-800 shadow-sm hover:border-[#4778F5]/40 transition-all cursor-pointer flex flex-col justify-between space-y-3"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-[11px] font-bold text-[#718096] uppercase tracking-wider">
+                  Skill Match
+                </p>
+                <p className="text-xl font-bold text-[#17233B] dark:text-white mt-1">
+                  Awaiting Target
+                </p>
+              </div>
+              <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+            </div>
+            <p className="text-xs text-[#718096]">
+              Paste a target job description to compute verified technical alignment.
+            </p>
+            <div className="flex items-center text-xs font-bold text-[#4778F5]">
+              <span>Set Target Job →</span>
+            </div>
           </div>
+        )}
 
-          <p className="text-[10px] text-slate-400 dark:text-slate-500">
-            {hasAnalysis ? 'Structure & parse hygiene' : 'Requires job analysis'}
-          </p>
-        </div>
+        {/* Metric 4: Coding Progress (From real PracticeService attempts) */}
+        <MetricCard
+          label="Coding Progress"
+          value={`${practiceStats.totalAttempted} Solved`}
+          trend={{ value: `${practiceStats.overallAccuracy}% Accuracy`, isPositive: practiceStats.overallAccuracy >= 60 }}
+          subtext={practiceStats.totalAttempted > 0 ? `${practiceStats.totalCorrect} passed test cases` : 'Solve problems in Arena'}
+          progress={practiceStats.totalAttempted > 0 ? Math.min(100, Math.round((practiceStats.totalAttempted / 20) * 100)) : 0}
+          icon={Terminal}
+          color="blue"
+          onClick={() => onNavigate('practice-arena')}
+        />
 
-      </div>
+      </section>
 
-      {/* 4. Match Disclaimer Note */}
-      {hasAnalysis && (
-        <div className="p-3.5 rounded-xl bg-slate-100/70 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 flex items-start space-x-2.5 text-xs text-slate-600 dark:text-slate-400">
-          <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-          <p className="leading-relaxed">
-            <strong>Honest Assessment Note:</strong> AI match percentages measure semantic keyword and contextual alignment between your resume text and the job description for preparation guidance. They do not represent an official employer ATS verdict or guarantee interview selection.
-          </p>
-        </div>
-      )}
-
-      {/* 5. Gaps vs Strengths Priority Breakdown */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* =========================================================================
+          ROW 2 — PREPARATION PROGRESS CHART & REAL RECOMMENDED COMPANIES & COPILOT
+          3-Column Layout:
+          Col A (6 cols): Smooth SVG Preparation Progress Chart
+          Col B (3 cols): Real Company Branding from COMPANIES_DATA (Google, Microsoft, Amazon, TCS)
+          Col C (3 cols): AI Placement Copilot Card with Robot Assistant & Direct Chat CTA
+          ========================================================================= */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         
-        {/* Missing Skills Priority List */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center space-x-2">
-              <div className="w-6 h-6 rounded-md bg-rose-50 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xs font-bold">
-                !
-              </div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Identified Skill Gaps ({missingSkills.length})
+        {/* Col A: Your Preparation Progress Chart (6 Columns) */}
+        <div className="lg:col-span-6">
+          <WeeklyActivityChart currentProgress={practiceStats.overallAccuracy || 75} />
+        </div>
+
+        {/* Col B: Real Recommended Companies from COMPANIES_DATA (3 Columns) */}
+        <div className="lg:col-span-3 p-5 rounded-3xl bg-[#FFFFFF] dark:bg-slate-900 border border-[#E8EDF5] dark:border-slate-800 shadow-sm flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8EDF5] dark:border-slate-800">
+              <h3 className="text-sm font-bold text-[#17233B] dark:text-white flex items-center gap-1.5">
+                <Building2 className="w-4 h-4 text-[#4778F5]" />
+                <span>Recommended Companies</span>
               </h3>
+              <button
+                type="button"
+                onClick={() => onNavigate('company-hub')}
+                className="text-[11px] font-bold text-[#4778F5] hover:underline cursor-pointer"
+              >
+                View All
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onNavigate('preparation-plan')}
-              className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
-            >
-              <span>30-Day Plan</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <div className="space-y-2.5">
-            {missingSkills.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-400 space-y-2">
-                <p>No missing skills data available.</p>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('job-matching')}
-                  className="text-blue-600 dark:text-blue-400 font-semibold hover:underline cursor-pointer"
-                >
-                  Run Job Matching Analysis →
-                </button>
-              </div>
-            ) : (
-              missingSkills.slice(0, 3).map((skill, sIdx) => (
-                <div
-                  key={sIdx}
-                  className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center space-x-2">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                        {skill.name}
-                      </span>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.2 rounded font-semibold uppercase ${
-                          skill.impact === 'High'
-                            ? 'bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
-                            : 'bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                        }`}
-                      >
-                        {skill.impact} Priority
+            <div className="grid grid-cols-2 gap-2.5 pt-3">
+              {recommendedCompanies.slice(0, 2).map((c) => {
+                const entryRole = c.entryLevelRoles[0];
+                return (
+                  <div
+                    key={c.id}
+                    className="p-3.5 rounded-2xl bg-[#F5F7FB] dark:bg-slate-800/50 border border-[#E8EDF5] dark:border-slate-700/60 text-center flex flex-col items-center justify-between space-y-2 hover:border-[#4778F5]/40 transition-colors"
+                  >
+                    <CompanyLogo slug={c.slug} name={c.name} size={36} />
+                    <div className="min-w-0 w-full">
+                      <p className="text-xs font-bold text-[#17233B] dark:text-white truncate">
+                        {c.name}
+                      </p>
+                      <p className="text-[10px] text-[#718096] dark:text-slate-400 truncate">
+                        {c.category}
+                      </p>
+                      <span className="text-[9px] font-mono text-emerald-600 block mt-0.5">
+                        {entryRole?.packageRange || 'Competitive'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                      {skill.reason}
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('company-hub')}
+                      className="w-full py-1.5 px-2 rounded-xl bg-white dark:bg-slate-700 border border-[#E8EDF5] dark:border-slate-600 text-[10px] font-bold text-[#4778F5] hover:bg-[#EAF1FF] transition-colors cursor-pointer"
+                    >
+                      Prepare →
+                    </button>
                   </div>
-
-                  <div className="text-right shrink-0">
-                    <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-slate-400" /> {skill.learningTime}
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Verified Strengths List */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center space-x-2">
-              <div className="w-6 h-6 rounded-md bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-              </div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Verified Candidate Strengths ({strongSkills.length})
-              </h3>
+                );
+              })}
             </div>
+          </div>
 
+          <div className="pt-3 border-t border-[#E8EDF5] dark:border-slate-800 flex items-center justify-between text-[11px] text-[#718096]">
+            <span>{COMPANIES_DATA.length} Verified Companies</span>
             <button
               type="button"
-              onClick={() => onNavigate('job-matching')}
-              className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+              onClick={() => onNavigate('company-hub')}
+              className="font-bold text-[#4778F5] hover:underline cursor-pointer"
             >
-              <span>Full Match Report</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              Explore Hub →
             </button>
           </div>
-
-          <div className="flex flex-wrap gap-2">
-            {strongSkills.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-400 w-full space-y-2">
-                <p>Run job matching to detect verified candidate strengths.</p>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('job-matching')}
-                  className="text-blue-600 dark:text-blue-400 font-semibold hover:underline cursor-pointer"
-                >
-                  Configure Target Job →
-                </button>
-              </div>
-            ) : (
-              strongSkills.slice(0, 6).map((s, idx) => (
-                <div
-                  key={idx}
-                  className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center space-x-2"
-                >
-                  <Code2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    {s.name}
-                  </span>
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold font-mono flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span>{s.proficiency}</span>
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-
-          {strongSkills.length > 0 && (
-            <div className="pt-2 text-xs text-slate-500 dark:text-slate-400 leading-relaxed bg-slate-50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-              <strong>Takeaway:</strong> Verified technical proficiencies match core expectations for {role || 'the target role'}.
-            </div>
-          )}
         </div>
 
-      </div>
+        {/* Col C: AI Placement Copilot Card (3 Columns) */}
+        <div className="lg:col-span-3 p-5 rounded-3xl bg-gradient-to-b from-[#EAF1FF] to-[#FFFFFF] dark:from-slate-850 dark:to-slate-900 border border-[#D5E3FC] dark:border-slate-800 shadow-sm flex flex-col items-center justify-between text-center space-y-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#4778F5] text-white">
+              <Bot className="w-3 h-3" />
+              <span>AI Placement Copilot</span>
+            </span>
+            <h4 className="text-sm font-bold text-[#17233B] dark:text-white pt-1">
+              Your Placement Mentor
+            </h4>
+          </div>
 
-      {/* 6. Functional Placement Modules Shortcuts */}
-      <div className="space-y-3">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          Core Placement Modules
-        </h3>
+          {/* 3D Robot Assistant Avatar */}
+          <div className="p-2">
+            <RobotAssistantAvatar size={68} />
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          
-          {/* Module: AI Copilot */}
+          <p className="text-[11px] text-[#718096] dark:text-slate-300 leading-snug max-w-xs">
+            Ask me anything about your resume, interview questions, salary negotiations, or DSA topics!
+          </p>
+
           <button
             type="button"
             onClick={() => onNavigate('ai-copilot')}
-            className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-xs hover:shadow-sm transition-all text-left flex flex-col justify-between group cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#4778F5] hover:bg-[#3865db] text-white font-bold text-xs shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center mb-3 shadow-xs">
-                <Bot className="w-4 h-4" />
-              </div>
-              <div className="flex items-center gap-1.5">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                  AI Copilot
-                </h4>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                  PRO
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Context-aware placement advisor answering queries on your resume, missing skills, roadmap, and interview prep.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-blue-600 dark:text-blue-400 w-full">
-              <span>Chat with Copilot</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
+            <span>Chat with Copilot</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
+        </div>
 
-          {/* Module 1: Readiness Roadmap */}
-          <button
-            type="button"
-            onClick={() => onNavigate('readiness-roadmap')}
-            className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-xs hover:shadow-sm transition-all text-left flex flex-col justify-between group cursor-pointer"
-          >
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
-                <Milestone className="w-4 h-4" />
-              </div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                Readiness Roadmap
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                9-stage progressive timeline from resume foundation to offer readiness.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-blue-600 dark:text-blue-400 w-full">
-              <span>View Roadmap</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </button>
+      </section>
 
-          {/* Module 2: Learning Progress & Streaks */}
-          <button
-            type="button"
-            onClick={() => onNavigate('learning-progress')}
-            className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-xs hover:shadow-sm transition-all text-left flex flex-col justify-between group cursor-pointer"
-          >
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3">
-                <TrendingUp className="w-4 h-4" />
-              </div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                Learning Progress
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Track daily task completions, weekly preparation rhythm, and learning streaks.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-blue-600 dark:text-blue-400 w-full">
-              <span>View Progress</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </button>
+      {/* =========================================================================
+          ROW 3 — CONTINUE LEARNING MODULES & RECENT ACTIVITY
+          8 Columns: 4 Continue Learning Cards with Visual Thumbnails
+          4 Columns: Real Recent Activity List (or clean encouraging state)
+          ========================================================================= */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        {/* Continue Learning Cards Grid (8 Cols) */}
+        <div className="lg:col-span-8 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-[#17233B] dark:text-white flex items-center gap-1.5">
+              <BookOpen className="w-4 h-4 text-[#4778F5]" />
+              <span>Continue Learning</span>
+            </h3>
+            <button
+              type="button"
+              onClick={() => onNavigate('practice-arena')}
+              className="text-xs font-bold text-[#4778F5] hover:underline cursor-pointer flex items-center gap-0.5"
+            >
+              <span>View All</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
 
-          {/* Module 3: Compare Opportunities */}
-          <button
-            type="button"
-            onClick={() => onNavigate('compare-opportunities')}
-            className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-xs hover:shadow-sm transition-all text-left flex flex-col justify-between group cursor-pointer"
-          >
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-3">
-                <GitCompare className="w-4 h-4" />
-              </div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                Compare Opportunities
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Side-by-side technical evaluation contrasting requirements and preparation effort.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-blue-600 dark:text-blue-400 w-full">
-              <span>Compare Roles</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {continueLearningModules.map((item) => {
+              const ThumbComp = item.thumbnail;
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => onNavigate(item.route)}
+                  className="rounded-3xl bg-[#FFFFFF] dark:bg-slate-900 border border-[#E8EDF5] dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-md hover:border-[#4778F5]/40 transition-all cursor-pointer group flex flex-col justify-between"
+                >
+                  {/* Thumbnail area */}
+                  <div className="w-full overflow-hidden bg-[#F5F7FB] dark:bg-slate-800">
+                    <ThumbComp className="w-full h-28 object-cover group-hover:scale-102 transition-transform duration-300" />
+                  </div>
 
-          {/* Module: AI Resume Builder */}
-          <button
-            type="button"
-            onClick={() => onNavigate('resume-builder')}
-            className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-xs hover:shadow-sm transition-all text-left flex flex-col justify-between group cursor-pointer"
-          >
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <div className="flex items-center gap-1.5">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                  AI Resume Builder
-                </h4>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                  NEW
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Build ATS-tailored resumes from scratch, prompts, or enhance your existing resume with live PDF export.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-blue-600 dark:text-blue-400 w-full">
-              <span>Launch Builder</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </button>
+                  {/* Body */}
+                  <div className="p-3.5 space-y-1.5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h4 className="text-xs font-bold text-[#17233B] dark:text-white group-hover:text-[#4778F5] transition-colors leading-snug line-clamp-2">
+                        {item.title}
+                      </h4>
+                    </div>
 
-          {/* Module 3: Resume Analysis */}
-          <button
-            type="button"
-            onClick={() => onNavigate('resume-analysis')}
-            className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-xs hover:shadow-sm transition-all text-left flex flex-col justify-between group cursor-pointer"
-          >
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
-                <FileText className="w-4 h-4" />
-              </div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                Resume Analysis
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Upload resumes, inspect extracted skills, CGPA, and coursework details.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-blue-600 dark:text-blue-400 w-full">
-              <span>Inspect Profile</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </button>
+                    <div className="pt-2 flex items-center justify-between text-[10px] text-[#718096] dark:text-slate-400 font-medium">
+                      <span>{item.level}</span>
+                      <span>·</span>
+                      <span>{item.duration}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
 
-          {/* Module 2: Job Matching */}
-          <button
-            type="button"
-            onClick={() => onNavigate('job-matching')}
-            className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-xs hover:shadow-sm transition-all text-left flex flex-col justify-between group cursor-pointer"
-          >
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3">
-                <Target className="w-4 h-4" />
-              </div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                Job Matching
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Run semantic matching against job descriptions and inspect ATS formatting.
-              </p>
+        {/* Recent Activity Card (4 Cols) */}
+        <div className="lg:col-span-4 p-5 rounded-3xl bg-[#FFFFFF] dark:bg-slate-900 border border-[#E8EDF5] dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-[#E8EDF5] dark:border-slate-800">
+              <h3 className="text-sm font-bold text-[#17233B] dark:text-white flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-[#4778F5]" />
+                <span>Recent Activity</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => onNavigate('practice-arena')}
+                className="text-xs font-bold text-[#4778F5] hover:underline cursor-pointer flex items-center gap-0.5"
+              >
+                <span>Arena</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
             </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-blue-600 dark:text-blue-400 w-full">
-              <span>View Match</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </button>
 
-          {/* Module 3: Preparation Plan */}
-          <button
-            type="button"
-            onClick={() => onNavigate('preparation-plan')}
-            className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-xs hover:shadow-sm transition-all text-left flex flex-col justify-between group cursor-pointer"
-          >
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-3">
-                <Compass className="w-4 h-4" />
-              </div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                Preparation Plan
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Access your 30-day placement sprint, task checklists, and bridge projects.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-blue-600 dark:text-blue-400 w-full">
-              <span>Open Plan</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </button>
+            <div className="space-y-3 pt-3">
+              {recentAttempts.length > 0 ? (
+                recentAttempts.map((item: any, idx: number) => (
+                  <div
+                    key={item.id || idx}
+                    className="p-3 rounded-2xl bg-[#F5F7FB] dark:bg-slate-800/40 border border-[#E8EDF5] dark:border-slate-700/60 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${item.isCorrect ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
+                        {item.isCorrect ? <Check className="w-4 h-4" /> : <Terminal className="w-4 h-4" />}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#17233B] dark:text-white truncate">
+                          {item.topic || 'Coding Challenge'}
+                        </p>
+                        <p className="text-[10px] text-[#718096] dark:text-slate-400 truncate">
+                          {item.difficulty} · {item.timeSpentSeconds || 45}s spent
+                        </p>
+                      </div>
+                    </div>
 
-          {/* Module 4: Interview Prep */}
-          <button
-            type="button"
-            onClick={() => onNavigate('interview-prep')}
-            className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-xs hover:shadow-sm transition-all text-left flex flex-col justify-between group cursor-pointer"
-          >
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-3">
-                <MessageSquareCode className="w-4 h-4" />
-              </div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                Interview Practice
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Practice technical questions across Python, SQL, ML, DSA, and HR rounds.
-              </p>
+                    <span className={`text-[9px] font-bold px-2 py-0.5 rounded-md border shrink-0 ${item.isCorrect ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200'}`}>
+                      {item.isCorrect ? 'Passed' : 'Attempted'}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="py-6 text-center space-y-2">
+                  <p className="text-xs font-bold text-[#17233B] dark:text-slate-200">
+                    No recent attempts recorded yet
+                  </p>
+                  <p className="text-[11px] text-[#718096] max-w-xs mx-auto">
+                    Practice problems in the Coding Arena or benchmark your resume to build your activity history.
+                  </p>
+                </div>
+              )}
             </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-blue-600 dark:text-blue-400 w-full">
-              <span>Start Practice</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </button>
+          </div>
 
-          {/* Module: Voice Interview Simulator */}
-          <button
-            type="button"
-            onClick={() => onNavigate('voice-interview')}
-            className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-xs hover:shadow-sm transition-all text-left flex flex-col justify-between group cursor-pointer"
-          >
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
-                <Mic className="w-4 h-4" />
-              </div>
-              <div className="flex items-center gap-1.5">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                  Voice Interview Simulator
-                </h4>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 dark:bg-purple-950 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-                  NEW
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Spoken live mock interviews with speech recognition, question audio, and detailed AI performance review.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-blue-600 dark:text-blue-400 w-full">
-              <span>Launch Simulator</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </button>
-
-          {/* Module: Coding & Aptitude Practice Arena */}
           <button
             type="button"
             onClick={() => onNavigate('practice-arena')}
-            className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-xs hover:shadow-sm transition-all text-left flex flex-col justify-between group cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-[#F5F7FB] hover:bg-[#EAF1FF] text-[#4778F5] text-xs font-bold transition-colors cursor-pointer text-center"
           >
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
-                <Terminal className="w-4 h-4" />
-              </div>
-              <div className="flex items-center gap-1.5">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                  Practice Arena
-                </h4>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                  NEW
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Coding in Python, Java, C, SQL queries, Quantitative Aptitude, and Timed Mock Tests.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-blue-600 dark:text-blue-400 w-full">
-              <span>Enter Arena</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
+            Start Practice Session →
           </button>
-
         </div>
-      </div>
 
-      {/* 7. Opt-In Sample Tracks Selector */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="space-y-0.5">
-          <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-            Explore With Sample Tracks (Opt-In)
-          </h4>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Review pre-configured student benchmark tracks for Software Engineering, Data Analytics, or Frontend Development.
+      </section>
+
+      {/* Opt-In Benchmark Presets Quiet Drawer */}
+      <div className="p-4 sm:p-5 rounded-3xl bg-[#FFFFFF] dark:bg-slate-900 border border-[#E8EDF5] dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xs font-bold text-[#17233B] dark:text-white">
+            Pre-Configured Benchmark Tracks (Optional Demo)
+          </h2>
+          <p className="text-[11px] text-[#718096] dark:text-slate-400">
+            Preview benchmark student resumes and job alignment reports for Software Engineering, Data Analytics, or Frontend tracks.
           </p>
         </div>
 
@@ -791,7 +673,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 setIsDemoMode(true);
                 onSelectPreset(preset);
               }}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors shadow-2xs cursor-pointer"
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#F5F7FB] dark:bg-slate-800 border border-[#E8EDF5] dark:border-slate-700 text-[#17233B] dark:text-slate-200 hover:border-[#4778F5] hover:text-[#4778F5] transition-colors cursor-pointer"
             >
               {preset.title.split(' - ')[0]} ({preset.company})
             </button>

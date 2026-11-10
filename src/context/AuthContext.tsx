@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AuthUser } from '../types';
+import { clearActiveWorkflowData } from '../utils/workflowStorage';
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -82,6 +83,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = () => {
+    if (user?.id) {
+      clearActiveWorkflowData(user.id);
+    }
     setUser(null);
     setIsDemoMode(false);
     try {

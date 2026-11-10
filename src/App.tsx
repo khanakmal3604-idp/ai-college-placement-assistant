@@ -3,12 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthScreen } from './components/AuthScreen';
 import { Sidebar } from './components/Sidebar';
 import { TopNavbar } from './components/TopNavbar';
+import { QuickSearchModal } from './components/QuickSearchModal';
 import { Footer } from './components/Footer';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -26,6 +27,8 @@ import { ProfilePage } from './components/pages/ProfilePage';
 import { InterviewPreparationPage } from './components/InterviewPreparationPage';
 import { VoiceInterviewPage } from './components/pages/VoiceInterviewPage';
 import { PracticeArenaPage } from './components/pages/PracticeArenaPage';
+import { CompanyHubPage } from './components/pages/CompanyHubPage';
+import { ProjectBuilderPage } from './components/pages/ProjectBuilderPage';
 
 import { SAMPLE_PRESETS } from './data/mockData';
 import { generatePreparationPlan } from './services/recommendationService';
@@ -36,6 +39,11 @@ import {
   SampleProfilePreset,
   ResumeAiAnalysis as ResumeAiAnalysisType
 } from './types';
+import {
+  loadActiveWorkflowData,
+  saveActiveWorkflowData,
+  clearActiveWorkflowData
+} from './utils/workflowStorage';
 
 function MainAppContent() {
   const { isAuthenticated, user, isDemoMode, setIsDemoMode } = useAuth();
@@ -43,16 +51,59 @@ function MainAppContent() {
   // Page Navigation State ('dashboard' by default)
   const [currentPage, setCurrentPage] = useState<NavigationPage>('dashboard');
   const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('pm_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [isQuickSearchOpen, setIsQuickSearchOpen] = useState<boolean>(false);
 
-  // Clean initial state for new authenticated user
-  const [uploadedFile, setUploadedFile] = useState<UploadedFileMeta | null>(null);
-  const [extractedText, setExtractedText] = useState<string>('');
-  const [company, setCompany] = useState<string>('');
-  const [role, setRole] = useState<string>('');
-  const [jobDescription, setJobDescription] = useState<string>('');
+  // Toggle sidebar collapse with persistence
+  const handleToggleSidebarCollapse = useCallback(() => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('pm_sidebar_collapsed', String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  // Global ⌘K / Ctrl+K keyboard shortcut for fast navigation palette
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsQuickSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Hydrate active workflow data for authenticated user from safe localStorage
+  const initialWorkflowData = useMemo(() => loadActiveWorkflowData(user?.id), [user?.id]);
+
+  const [uploadedFile, setUploadedFile] = useState<UploadedFileMeta | null>(
+    () => initialWorkflowData.uploadedFile
+  );
+  const [extractedText, setExtractedText] = useState<string>(
+    () => initialWorkflowData.extractedText
+  );
+  const [company, setCompany] = useState<string>(() => initialWorkflowData.company);
+  const [role, setRole] = useState<string>(() => initialWorkflowData.role);
+  const [jobDescription, setJobDescription] = useState<string>(
+    () => initialWorkflowData.jobDescription
+  );
 
   // Gemini AI Resume Analysis states
-  const [aiAnalysis, setAiAnalysis] = useState<ResumeAiAnalysisType | null>(null);
+  const [aiAnalysis, setAiAnalysis] = useState<ResumeAiAnalysisType | null>(
+    () => initialWorkflowData.aiAnalysis
+  );
   const [isAiAnalyzing, setIsAiAnalyzing] = useState<boolean>(false);
   const [aiAnalysisError, setAiAnalysisError] = useState<string | null>(null);
 
@@ -67,7 +118,38 @@ function MainAppContent() {
   );
 
   // Results state
-  const [result, setResult] = useState<PlacementAnalysisResult | null>(null);
+  const [result, setResult] = useState<PlacementAnalysisResult | null>(
+    () => initialWorkflowData.result
+  );
+
+  // Sync state if authenticated user ID changes
+  const previousUserIdRef = useRef<string | undefined>(user?.id);
+  useEffect(() => {
+    if (previousUserIdRef.current !== user?.id) {
+      previousUserIdRef.current = user?.id;
+      const loaded = loadActiveWorkflowData(user?.id);
+      setUploadedFile(loaded.uploadedFile);
+      setExtractedText(loaded.extractedText);
+      setCompany(loaded.company);
+      setRole(loaded.role);
+      setJobDescription(loaded.jobDescription);
+      setAiAnalysis(loaded.aiAnalysis);
+      setResult(loaded.result);
+    }
+  }, [user?.id]);
+
+  // Persist active workflow updates safely to namespaced localStorage
+  useEffect(() => {
+    saveActiveWorkflowData(user?.id, {
+      uploadedFile,
+      extractedText,
+      company,
+      role,
+      jobDescription,
+      aiAnalysis,
+      result
+    });
+  }, [user?.id, uploadedFile, extractedText, company, role, jobDescription, aiAnalysis, result]);
 
   // Scroll to top on page change
   useEffect(() => {
@@ -84,7 +166,7 @@ function MainAppContent() {
         education: aiAnalysis?.education,
         projects: aiAnalysis?.projects,
         workExperience: aiAnalysis?.workExperience,
-        certifications: aiAnalysis?.certifications,
+        certifications: aiAnalysis?.certifications?.map((c) => (typeof c === 'string' ? c : c.name)),
         extractedResumeText: extractedText || uploadedFile?.extractedText,
       },
       {
@@ -109,6 +191,7 @@ function MainAppContent() {
 
     setIsAiAnalyzing(true);
     setAiAnalysisError(null);
+    setAiAnalysis(null); // Clear previous analysis immediately so stale resume details do not linger
 
     const abortController = new AbortController();
     const timeoutId = setTimeout(() => {
@@ -204,6 +287,7 @@ function MainAppContent() {
 
   // Form Reset to clean slate
   const handleReset = () => {
+    clearActiveWorkflowData(user?.id);
     setIsDemoMode(false);
     setUploadedFile(null);
     setExtractedText('');
@@ -332,6 +416,22 @@ function MainAppContent() {
     }
   };
 
+  // Student profile context for AI Project Builder
+  const studentProfileContext = useMemo(() => ({
+    fullName: aiAnalysis?.candidateName || user?.name,
+    education: aiAnalysis?.education?.[0]?.degree || 'Undergraduate Degree',
+    branch: aiAnalysis?.engineeringBranch || aiAnalysis?.education?.[0]?.branch || 'Not specified',
+    technicalSkills: aiAnalysis?.skills || result?.strongSkills?.map((s) => s.name) || ['Programming Fundamentals', 'Problem Solving'],
+    frameworks: ['React', 'Express', 'Tailwind CSS'],
+    languages: ['TypeScript', 'JavaScript', 'Python'],
+    tools: ['Git', 'Docker', 'Postman'],
+    experienceLevel: 'Entry Level / Fresher',
+    targetRole: role || 'Campus Placement',
+    targetCompany: company || 'Campus Drive',
+    existingProjects: aiAnalysis?.projects?.map((p) => p.title) || [],
+    missingSkills: result?.missingSkills?.map((s) => s.name) || ['System Design', 'Production Testing', 'CI/CD'],
+  }), [aiAnalysis, user, result, role, company]);
+
   // If user is not authenticated, show professional Google authentication screen
   if (!isAuthenticated) {
     return <AuthScreen />;
@@ -414,6 +514,10 @@ function MainAppContent() {
             onFileSelect={(file) => {
               setIsDemoMode(false);
               setUploadedFile(file);
+              setAiAnalysis(null);
+              setResult(null);
+              setAiAnalysisError(null);
+              setMatchJobError(null);
               if (file) setResumeError(null);
             }}
             onExtractedTextChange={handleExtractedTextUpdate}
@@ -423,6 +527,10 @@ function MainAppContent() {
             aiAnalysisError={aiAnalysisError}
             onRetryAiAnalysis={() => analyzeResumeWithGemini(extractedText)}
             onNavigate={setCurrentPage}
+            onUpdateAnalysis={(updated) => {
+              setAiAnalysis(updated);
+              saveActiveWorkflowData(user?.id, { aiAnalysis: updated });
+            }}
           />
         );
 
@@ -434,6 +542,14 @@ function MainAppContent() {
             extractedText={extractedText}
             targetCompany={company}
             targetRole={role}
+          />
+        );
+
+      case 'project-builder':
+        return (
+          <ProjectBuilderPage
+            profileContext={studentProfileContext}
+            onNavigateToResumeBuilder={() => setCurrentPage('resume-builder')}
           />
         );
 
@@ -522,6 +638,18 @@ function MainAppContent() {
           />
         );
 
+      case 'company-hub':
+        return (
+          <CompanyHubPage
+            onNavigate={setCurrentPage}
+            result={result}
+            aiAnalysis={aiAnalysis}
+            uploadedFile={uploadedFile}
+            targetCompany={company}
+            targetRole={role}
+          />
+        );
+
       case 'profile':
         return (
           <ProfilePage
@@ -553,7 +681,7 @@ function MainAppContent() {
   return (
     <div
       id="placement-assistant-app"
-      className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex transition-colors duration-200"
+      className="min-h-screen bg-[#F5F7FB] dark:bg-slate-950 text-[#17233B] dark:text-slate-100 flex transition-colors duration-200 font-sans"
     >
       {/* 1. Left Sidebar Navigation (Desktop + Mobile Drawer) */}
       <Sidebar
@@ -561,6 +689,8 @@ function MainAppContent() {
         onNavigate={setCurrentPage}
         isOpenMobile={isMobileNavOpen}
         onCloseMobile={() => setIsMobileNavOpen(false)}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={handleToggleSidebarCollapse}
         targetCompany={company}
         targetRole={role}
         candidateName={aiAnalysis?.candidateName || user?.name}
@@ -575,6 +705,7 @@ function MainAppContent() {
         <TopNavbar
           currentPage={currentPage}
           onOpenMobileNav={() => setIsMobileNavOpen(true)}
+          onOpenQuickSearch={() => setIsQuickSearchOpen(true)}
           presets={SAMPLE_PRESETS}
           onSelectPreset={handleSelectPreset}
           onReset={handleReset}
@@ -598,6 +729,13 @@ function MainAppContent() {
         <Footer />
 
       </div>
+
+      {/* Global Quick Search / Command Palette (⌘K) */}
+      <QuickSearchModal
+        isOpen={isQuickSearchOpen}
+        onClose={() => setIsQuickSearchOpen(false)}
+        onNavigate={setCurrentPage}
+      />
     </div>
   );
 }

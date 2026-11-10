@@ -33,6 +33,7 @@ import {
 import { PracticeService } from '../../services/practiceService';
 import { CodeExecutionService } from '../../services/codeExecutionService';
 import { CodeExecutionResponse, JudgeStatus } from '../../../server/codeJudge';
+import { CodeEditor } from './CodeEditor';
 
 interface QuestionPlayerProps {
   questions: PracticeQuestion[];
@@ -187,8 +188,11 @@ export const QuestionPlayer: React.FC<QuestionPlayerProps> = ({
       return;
     }
 
-    // Only mark correct if genuine judge status is Accepted
-    const correct = res.status === 'Accepted';
+    // Only mark correct if genuine judge status is Accepted and every test case passes
+    const correct =
+      res.status === 'Accepted' &&
+      res.totalTestCases > 0 &&
+      res.passedTestCases === res.totalTestCases;
     setIsCorrect(correct);
     setIsSubmitted(true);
     setShowExplanation(true);
@@ -456,20 +460,13 @@ export const QuestionPlayer: React.FC<QuestionPlayerProps> = ({
             </div>
 
             {/* Code Editor Area */}
-            <div className="relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-inner">
-              <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs text-slate-400 font-mono">
-                <span>solution.{selectedLanguage === 'python' ? 'py' : selectedLanguage === 'java' ? 'java' : 'c'}</span>
-                <span>Isolated Sandbox</span>
-              </div>
-              <textarea
-                value={userCode}
-                onChange={(e) => setUserCode(e.target.value)}
-                rows={11}
-                spellCheck={false}
-                placeholder="Write your solution here..."
-                className="w-full p-4 bg-slate-950 text-emerald-400 font-mono text-xs leading-relaxed focus:outline-none resize-y"
-              />
-            </div>
+            <CodeEditor
+              language={selectedLanguage}
+              value={userCode}
+              onChange={setUserCode}
+              rows={12}
+              placeholder={`Write your ${selectedLanguage.toUpperCase()} solution here...`}
+            />
 
             {/* Test Cases Specification Display */}
             {currentQ.testCases && (
@@ -691,21 +688,14 @@ export const QuestionPlayer: React.FC<QuestionPlayerProps> = ({
               </div>
             )}
 
-            {/* SQL Textarea */}
-            <div className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-inner">
-              <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 text-xs text-slate-400 font-mono flex items-center justify-between">
-                <span>query.sql</span>
-                <span className="text-cyan-400">SQLite / PostgreSQL Engine</span>
-              </div>
-              <textarea
-                value={userCode}
-                onChange={(e) => setUserCode(e.target.value)}
-                rows={7}
-                spellCheck={false}
-                placeholder="SELECT ... FROM ..."
-                className="w-full p-4 bg-slate-950 text-cyan-300 font-mono text-xs leading-relaxed focus:outline-none resize-y"
-              />
-            </div>
+            {/* SQL Code Editor Area */}
+            <CodeEditor
+              language="sql"
+              value={userCode}
+              onChange={setUserCode}
+              rows={8}
+              placeholder="SELECT ... FROM ... WHERE ...;"
+            />
 
             {/* SQL Execution Loading Indicator */}
             {isExecutingCode && (

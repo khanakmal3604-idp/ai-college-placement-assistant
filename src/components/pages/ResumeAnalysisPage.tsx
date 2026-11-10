@@ -23,7 +23,11 @@ interface ResumeAnalysisPageProps {
   aiAnalysisError: string | null;
   onRetryAiAnalysis: () => void;
   onNavigate: (page: NavigationPage) => void;
+  onUpdateAnalysis?: (updated: ResumeAiAnalysisType) => void;
 }
+
+import { PageHeader } from '../common/PageHeader';
+import { ResumeScanIllustration } from '../illustrations/EdTechIllustrations';
 
 export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({
   uploadedFile,
@@ -35,41 +39,39 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({
   isAiAnalyzing,
   aiAnalysisError,
   onRetryAiAnalysis,
-  onNavigate
+  onNavigate,
+  onUpdateAnalysis
 }) => {
   return (
     <div id="resume-analysis-page" className="space-y-6">
       
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Resume Analysis & Skill Extraction
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Upload candidate resume in PDF format to audit structural formatting, technical skills, and coursework.
-          </p>
-        </div>
-
-        <div className="flex items-center space-x-2 shrink-0 self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => onNavigate('resume-builder')}
-            className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-            <span>AI Resume Builder</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('job-matching')}
-            className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-xs transition-colors cursor-pointer"
-          >
-            <span>Proceed to Job Matching</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
+      {/* 1. Page Header */}
+      <PageHeader
+        category="Career & Resume"
+        title="Resume Analysis & Skill Extraction"
+        subtitle="Upload your student resume (PDF) to audit structural ATS compliance, extract verified technical proficiencies, and build your baseline talent profile."
+        badge={{ label: 'AI POWERED', variant: 'blue' }}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => onNavigate('resume-builder')}
+              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors shadow-2xs cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <span>AI Resume Builder</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('job-matching')}
+              className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-xs transition-colors cursor-pointer"
+            >
+              <span>Proceed to Job Matching</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </>
+        }
+      />
 
       {/* 1. Resume Upload Component */}
       <ResumeUpload
@@ -88,6 +90,7 @@ export const ResumeAnalysisPage: React.FC<ResumeAnalysisPageProps> = ({
           error={aiAnalysisError}
           onRetry={onRetryAiAnalysis}
           extractedTextLength={extractedText.length}
+          onUpdateAnalysis={onUpdateAnalysis}
         />
       )}
 

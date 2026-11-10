@@ -95,6 +95,7 @@ export interface PlacementAnalysisResult {
 export interface EducationRecord {
   degree: string;
   institution: string;
+  branch?: string;
   year?: string;
   details?: string;
 }
@@ -103,6 +104,19 @@ export interface ProjectRecord {
   title: string;
   description: string;
   technologies?: string[];
+  functionality?: string;
+  contribution?: string;
+  achievements?: string;
+  githubUrl?: string;
+  liveUrl?: string;
+}
+
+export interface CertificationRecord {
+  name: string;
+  issuer?: string;
+  date?: string;
+  credentialId?: string;
+  credentialUrl?: string;
 }
 
 export interface ExperienceRecord {
@@ -115,11 +129,13 @@ export interface ExperienceRecord {
 export interface ResumeAiAnalysis {
   candidateName: string;
   cgpa: string;
+  engineeringBranch?: string;
   skills: string[];
   education: EducationRecord[];
   projects: ProjectRecord[];
   workExperience: ExperienceRecord[];
-  certifications: string[];
+  certifications: (string | CertificationRecord)[];
+  achievements?: string[];
   summary?: string;
   analyzedAt?: string;
 }
@@ -258,6 +274,8 @@ export interface AiPreparationPlan {
 // Phase 7: Interview Question Generator Types
 export type NavigationPage =
   | 'dashboard'
+  | 'company-hub'
+  | 'project-builder'
   | 'ai-copilot'
   | 'readiness-roadmap'
   | 'learning-progress'

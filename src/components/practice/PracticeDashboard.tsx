@@ -26,6 +26,7 @@ import {
   UserPracticeStats
 } from '../../types/practice';
 import { PRACTICE_SUBJECTS_METADATA } from '../../data/practiceQuestions';
+import { CodingArenaIllustration } from '../illustrations/EdTechIllustrations';
 
 interface PracticeDashboardProps {
   stats: UserPracticeStats;
@@ -78,63 +79,71 @@ export const PracticeDashboard: React.FC<PracticeDashboardProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* 1. Header Hero Card */}
+      {/* 1. Header Hero Card with CodingArenaIllustration */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white p-6 sm:p-8 border border-blue-900/40 shadow-xl">
-        <div className="relative z-10 max-w-3xl">
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/20 text-blue-300 border border-blue-400/30 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-              Practice Arena
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-              Campus & Product Ready
-            </span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center relative z-10">
+          <div className="lg:col-span-7">
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/20 text-blue-300 border border-blue-400/30 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+                Practice Arena
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                Automated Multi-Language Code Judge
+              </span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Coding, Aptitude & Placement Practice Arena
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+              Master Quantitative Aptitude, Logical Reasoning, Verbal Ability, Python, Java, C, and SQL with real campus placement questions, instant feedback, and step-by-step solutions.
+            </p>
+
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={() => onQuickStart()}
+                className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-900/50 transition-all flex items-center space-x-2 cursor-pointer"
+              >
+                <Flame className="w-4 h-4 text-amber-300" />
+                <span>{isNewUser ? 'Start Practicing' : 'Continue Practice'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onStartMockTest()}
+                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 font-semibold text-xs transition-all flex items-center space-x-2 cursor-pointer backdrop-blur-xs"
+              >
+                <Timer className="w-4 h-4 text-emerald-400" />
+                <span>Timed Mock Tests</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onViewBookmarks}
+                className="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 font-semibold text-xs transition-all flex items-center space-x-1.5 cursor-pointer"
+              >
+                <Bookmark className="w-4 h-4 text-amber-400" />
+                <span>Bookmarks ({stats.bookmarkedQuestionIds.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onViewHistory}
+                className="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 font-semibold text-xs transition-all flex items-center space-x-1.5 cursor-pointer"
+              >
+                <BarChart3 className="w-4 h-4 text-blue-300" />
+                <span>History & Analytics</span>
+              </button>
+            </div>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Coding, Aptitude & Placement Practice Arena
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
-            Master Quantitative Aptitude, Logical Reasoning, Verbal Ability, Python, Java, C, and SQL with real campus placement questions, instant feedback, and step-by-step solutions.
-          </p>
-
-          <div className="mt-5 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => onQuickStart()}
-              className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-900/50 transition-all flex items-center space-x-2 cursor-pointer"
-            >
-              <Flame className="w-4 h-4 text-amber-300" />
-              <span>{isNewUser ? 'Start Practicing' : 'Continue Practice'}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onStartMockTest()}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 font-semibold text-xs transition-all flex items-center space-x-2 cursor-pointer backdrop-blur-xs"
-            >
-              <Timer className="w-4 h-4 text-emerald-400" />
-              <span>Timed Mock Tests</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onViewBookmarks}
-              className="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 font-semibold text-xs transition-all flex items-center space-x-1.5 cursor-pointer"
-            >
-              <Bookmark className="w-4 h-4 text-amber-400" />
-              <span>Bookmarks ({stats.bookmarkedQuestionIds.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onViewHistory}
-              className="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 font-semibold text-xs transition-all flex items-center space-x-1.5 cursor-pointer"
-            >
-              <BarChart3 className="w-4 h-4 text-blue-300" />
-              <span>History & Analytics</span>
-            </button>
+          <div className="hidden lg:flex lg:col-span-5 justify-center">
+            <div className="w-full max-w-sm rounded-2xl overflow-hidden p-2 bg-slate-950/60 border border-slate-800 shadow-2xl">
+              <CodingArenaIllustration className="w-full h-auto max-h-52 object-contain" />
+            </div>
           </div>
         </div>
 

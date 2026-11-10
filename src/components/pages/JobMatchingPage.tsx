@@ -15,6 +15,7 @@ import {
   NavigationPage,
   UploadedFileMeta
 } from '../../types';
+import { PageHeader } from '../common/PageHeader';
 
 interface JobMatchingPageProps {
   company: string;
@@ -65,39 +66,36 @@ export const JobMatchingPage: React.FC<JobMatchingPageProps> = ({
   return (
     <div id="job-matching-page" className="space-y-6">
       
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Job Matching & ATS Analysis
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Compare candidate skills against target company requirements using semantic matching.
-          </p>
-        </div>
+      {/* 1. Header with PageHeader component */}
+      <PageHeader
+        category="Career & Resume"
+        title="Job Matching & Semantic Fit Benchmark"
+        subtitle="Benchmark your extracted skills, coursework, and projects directly against target company job requirements. Computes matching %, ATS readability, and missing skills."
+        badge={{ label: 'SEMANTIC MATCHER', variant: 'blue' }}
+        actions={
+          result ? (
+            <div className="flex items-center space-x-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('preparation-plan')}
+                className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/80 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition-colors shrink-0 cursor-pointer"
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span>30-Day Plan</span>
+              </button>
 
-        {result && (
-          <div className="flex items-center space-x-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('preparation-plan')}
-              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/80 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition-colors shrink-0 cursor-pointer"
-            >
-              <Compass className="w-3.5 h-3.5" />
-              <span>30-Day Plan</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('interview-prep')}
-              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-xs transition-colors shrink-0 cursor-pointer"
-            >
-              <MessageSquareCode className="w-3.5 h-3.5" />
-              <span>Interview Prep</span>
-            </button>
-          </div>
-        )}
-      </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('interview-prep')}
+                className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-xs transition-colors shrink-0 cursor-pointer"
+              >
+                <MessageSquareCode className="w-3.5 h-3.5" />
+                <span>Interview Prep</span>
+              </button>
+            </div>
+          ) : undefined
+        }
+      />
 
       {/* Target Job Info Card */}
       <div ref={formRef} className="space-y-6">
